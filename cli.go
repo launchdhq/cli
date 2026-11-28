@@ -36,6 +36,7 @@ Run these commands in a terminal:
 
 - ` + "`golaunchd deploy`" + `: run it in the app folder. It deploys the app and prints its address.
   - ` + "`--name <app name>`" + ` sets the app name. The default is the folder name. Use it when the name is taken.
+  - ` + "`--database <sqlite, postgresql, json or none>`" + ` writes launchd.toml. Use it when Launchd cannot find which database the app needs.
   - ` + "`--no-browser`" + ` does not open the app page in the browser.
 - ` + "`golaunchd login`" + `: run it when a command says that the login ended.
 - ` + "`golaunchd logout`" + `: logs this computer out.
@@ -63,12 +64,12 @@ var (
 )
 
 type CLI struct {
-	API, Git, Public, ConfigDir, ClaudeDir, Dir, Downloads string
-	In                                                     io.Reader
-	Out                                                    io.Writer
-	Interactive                                            bool
-	OpenBrowser                                            func(string) error
-	PollInterval, DeployWait                               time.Duration
+	API, Git, Public, ConfigDir, ClaudeDir, Dir, Downloads, Database string
+	In                                                               io.Reader
+	Out                                                              io.Writer
+	Interactive                                                      bool
+	OpenBrowser                                                      func(string) error
+	PollInterval, DeployWait                                         time.Duration
 }
 
 type loginAnswer struct {
@@ -190,6 +191,9 @@ func (c *CLI) Deploy(name string, noBrowser bool) error {
 		if _, err := c.git("init", "-q", "-b", "main"); err != nil {
 			return err
 		}
+	}
+	if err := c.checkDatabase(); err != nil {
+		return err
 	}
 
 	var host string

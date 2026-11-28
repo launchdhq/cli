@@ -89,6 +89,7 @@ func TestMCPToolArgumentsTellTheAIWhatToPass(t *testing.T) {
 	want := []struct{ tool, arg, description string }{
 		{"deploy", "zip_name", "The file name of the zip in Downloads, or the full path of the zip."},
 		{"deploy", "replace", "Set to true only after the user says yes to replace the live app."},
+		{"deploy", "database", "Set only after the user picks a database: sqlite, postgresql, json or none."},
 		{"status", "name", "The app name that deploy gave."},
 	}
 	for _, w := range want {

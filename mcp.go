@@ -11,8 +11,9 @@ import (
 )
 
 type deployArgs struct {
-	ZipName string `json:"zip_name" jsonschema:"The file name of the zip in Downloads, or the full path of the zip."`
-	Replace *bool  `json:"replace,omitempty" jsonschema:"Set to true only after the user says yes to replace the live app."`
+	ZipName  string `json:"zip_name" jsonschema:"The file name of the zip in Downloads, or the full path of the zip."`
+	Replace  *bool  `json:"replace,omitempty" jsonschema:"Set to true only after the user says yes to replace the live app."`
+	Database string `json:"database,omitempty" jsonschema:"Set only after the user picks a database: sqlite, postgresql, json or none."`
 }
 
 type statusArgs struct {
@@ -49,6 +50,7 @@ func registerMCPTools(server *mcp.Server, cli *CLI) {
 func mcpDeploy(cli *CLI, args deployArgs) (*mcp.CallToolResult, any, error) {
 	out := &bytes.Buffer{}
 	mc := cliForMCP(cli, out)
+	mc.Database = args.Database
 
 	replace := false
 	if args.Replace != nil {
@@ -61,7 +63,7 @@ func mcpDeploy(cli *CLI, args deployArgs) (*mcp.CallToolResult, any, error) {
 		}
 		name, err = mc.DeployZip(args.ZipName, replace)
 	}
-	if errors.Is(err, errReplaceNeeded) {
+	if errors.Is(err, errReplaceNeeded) || errors.Is(err, errDatabaseNeeded) {
 		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}}}, nil, nil
 	}
 	if err != nil {

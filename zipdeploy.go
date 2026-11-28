@@ -137,6 +137,10 @@ func (c *CLI) DeployZip(zipName string, replace bool) (string, error) {
 	c.Dir = workDir
 	defer func() { c.Dir = dir }()
 
+	if err := c.checkZipDatabase(); err != nil {
+		return "", err
+	}
+
 	if _, err := c.git("init", "-q", "-b", "main"); err != nil {
 		return "", err
 	}

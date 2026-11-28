@@ -81,7 +81,7 @@ func TestDeployZipPushesAFirstApp(t *testing.T) {
 	env.cli.Downloads = downloads
 	zipPath := filepath.Join(downloads, "my-app.zip")
 	writeZip(t, zipPath, map[string]string{
-		"my-app/": "", "my-app/Dockerfile": "FROM ruby\n", "my-app/app.rb": "puts 1\n",
+		"my-app/": "", "my-app/Dockerfile": "FROM ruby\n", "my-app/app.rb": "puts 1\n", "my-app/launchd.toml": "database = \"none\"\n",
 	})
 
 	name, err := env.cli.DeployZip("my-app.zip", false)
@@ -93,7 +93,7 @@ func TestDeployZipPushesAFirstApp(t *testing.T) {
 	}
 
 	files := env.pushedFiles(t, "my-app")
-	if !slices.Equal(files, []string{"Dockerfile", "app.rb"}) {
+	if !slices.Equal(files, []string{"Dockerfile", "app.rb", "launchd.toml"}) {
 		t.Errorf("pushed %v", files)
 	}
 }
@@ -122,7 +122,7 @@ func TestDeployZipKeepsTheDeployWhenTheAppRecordIsLate(t *testing.T) {
 	appRecordWait = 10 * time.Millisecond
 	env.cli.Downloads = t.TempDir()
 	writeZip(t, filepath.Join(env.cli.Downloads, "my-app.zip"), map[string]string{
-		"Dockerfile": "FROM ruby\n", ".env": "STRIPE_KEY=x\n",
+		"Dockerfile": "FROM ruby\n", ".env": "STRIPE_KEY=x\n", "launchd.toml": "database = \"none\"\n",
 	})
 
 	name, err := env.cli.DeployZip("my-app.zip", false)
@@ -218,7 +218,7 @@ func TestDeployZipSendsSecretsWhenTheAppRecordExists(t *testing.T) {
 	env.cli.Downloads = downloads
 	zipPath := filepath.Join(downloads, "my-app.zip")
 	writeZip(t, zipPath, map[string]string{
-		"my-app/": "", "my-app/Dockerfile": "FROM ruby\n", "my-app/.env": "STRIPE_KEY=x\n",
+		"my-app/": "", "my-app/Dockerfile": "FROM ruby\n", "my-app/.env": "STRIPE_KEY=x\n", "my-app/launchd.toml": "database = \"none\"\n",
 	})
 
 	_, err := env.cli.DeployZip("my-app.zip", false)
