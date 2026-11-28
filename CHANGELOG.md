@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The app page links point to `https://hub.launchd.eu/apps`.
 - A non-2xx answer with a JSON `error` shows that text, not "Launchd answered 403 Forbidden to GET ... Try again."
 - The change is in `request` (`cli.go`), so it applies to every endpoint, not only `/api/apps/available`. 401 and 404 and a body with no `error` keep their old messages.
+- Ask which database the app needs before the deploy
 
 ## [0.2.5] - 2026-11-08
 ### Changed
