@@ -14,7 +14,8 @@ import (
 const usage = `Usage:
   golaunchd login                                     Log in to Launchd in the browser.
   golaunchd logout                                    Log this computer out.
-  golaunchd deploy [--name <app name>] [--no-browser] Deploy the app in this folder.
+  golaunchd deploy [--name <app name>] [--database <sqlite|postgresql|json|none>] [--no-browser]
+                                                      Deploy the app in this folder.
   golaunchd mcp                                       Run the MCP server for AI tools.
 `
 
@@ -66,9 +67,11 @@ func execute(cli *CLI, args []string) error {
 			flags := flag.NewFlagSet("deploy", flag.ContinueOnError)
 			name := flags.String("name", "", "the app name (default: the folder name)")
 			noBrowser := flags.Bool("no-browser", false, "do not open the app page in the browser")
+			database := flags.String("database", "", "the database: sqlite, postgresql, json or none")
 			if err := flags.Parse(args[1:]); err != nil {
 				return err
 			}
+			cli.Database = *database
 			return cli.Deploy(*name, *noBrowser)
 		case "mcp":
 			return runMCPServer(cli)
