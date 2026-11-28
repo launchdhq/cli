@@ -156,12 +156,39 @@ func railsProductionKind(text string) string {
 	return ""
 }
 
+var errDatabaseNeeded = errors.New("database needed")
+
+type databaseNeededError struct{}
+
+func (databaseNeededError) Error() string {
+	return `Launchd cannot find which database this app needs. Ask the user which one fits: "sqlite" (A data file (SQLite)), "postgresql" (A database server (PostgreSQL)), "json" (A notes file (JSON)) or "none" (No saved data). Then call deploy again with database set to that value.`
+}
+
+func (databaseNeededError) Is(target error) bool { return target == errDatabaseNeeded }
+
+func (c *CLI) checkZipDatabase() error {
+	if done, err := c.writeDatabaseFlag(); done || err != nil {
+		return err
+	}
+	if kind, _, err := detectDatabase(c.Dir); err != nil || kind != "" {
+		return err
+	}
+	return databaseNeededError{}
+}
+
+func (c *CLI) writeDatabaseFlag() (bool, error) {
+	if c.Database == "" {
+		return false, nil
+	}
+	if !slices.Contains(databaseValues, c.Database) {
+		return false, fmt.Errorf("The database %q is not known. Use sqlite, postgresql, json or none.", c.Database)
+	}
+	return true, c.writeDatabase(c.Database)
+}
+
 func (c *CLI) checkDatabase() error {
-	if c.Database != "" {
-		if !slices.Contains(databaseValues, c.Database) {
-			return fmt.Errorf("The database %q is not known. Use --database sqlite, postgresql, json or none.", c.Database)
-		}
-		return c.writeDatabase(c.Database)
+	if done, err := c.writeDatabaseFlag(); done || err != nil {
+		return err
 	}
 	kind, checks, err := detectDatabase(c.Dir)
 	if err != nil || kind != "" {
