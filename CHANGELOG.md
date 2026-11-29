@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.3.0] - 2026-11-29
 ### Changed
 - The install URLs and the Go module path use `launchdhq/cli`. The old `waywho/launchd-cli` URLs still redirect.
 - The README and `AGENTS.md` titles say `cli`, and the README plan link points to `plans/launchdhq`.
@@ -13,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A non-2xx answer with a JSON `error` shows that text, not "Launchd answered 403 Forbidden to GET ... Try again."
 - The change is in `request` (`cli.go`), so it applies to every endpoint, not only `/api/apps/available`. 401 and 404 and a body with no `error` keep their old messages.
 - Ask which database the app needs before the deploy
+- `golaunchd login` prints "You are logged in as <email> (username: <username>)." When Launchd sends no email address, it prints the old "You are logged in as <username>."
+- Needs `launchdhq/hub` #113 for the email address. Without it, the old text stays.
+- The `minor` label makes a release. That release also ships #26 (the server error text for a refused app name), which has no release yet. The latest release is v0.2.5.
+- New tests: `TestLoginPrintsTheEmailAddress` and `TestLoginWithoutAnEmailAddressPrintsTheUsername`.
 
 ## [0.2.5] - 2026-11-08
 ### Changed
@@ -66,7 +72,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Release from a labelled PR with pr-to-release
 
-[Unreleased]: https://github.com/launchdhq/cli/compare/v0.2.5...HEAD
+[Unreleased]: https://github.com/launchdhq/cli/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/launchdhq/cli/compare/v0.2.5...v0.3.0
 [0.2.5]: https://github.com/launchdhq/cli/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/launchdhq/cli/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/launchdhq/cli/compare/v0.2.2...v0.2.3
