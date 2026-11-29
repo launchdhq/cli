@@ -132,6 +132,7 @@ func (c *CLI) Login() error {
 		LaunchdToken string `json:"launchd_token"`
 		ForgejoToken string `json:"forgejo_token"`
 		Username     string `json:"username"`
+		Email        string `json:"email"`
 	}
 	if _, err := c.request(http.MethodPost, "/api/cli/token", "", map[string]string{"code": answer.Code, "code_verifier": verifier}, &tokens); err != nil {
 		return err
@@ -151,7 +152,11 @@ func (c *CLI) Login() error {
 			return err
 		}
 	}
-	fmt.Fprintf(c.Out, "You are logged in as %s.\nTo let an AI tool run golaunchd, give it this file: %s\n", tokens.Username, instructions)
+	who := tokens.Username
+	if tokens.Email != "" {
+		who = fmt.Sprintf("%s (username: %s)", tokens.Email, tokens.Username)
+	}
+	fmt.Fprintf(c.Out, "You are logged in as %s.\nTo let an AI tool run golaunchd, give it this file: %s\n", who, instructions)
 	return nil
 }
 
