@@ -36,6 +36,7 @@ type fakeAPI struct {
 	callbacks        chan *http.Response
 	authorizeURL     string
 	skill            string
+	email            string
 }
 
 func newFakeAPI(t *testing.T) *fakeAPI {
@@ -52,7 +53,11 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		json.NewEncoder(w).Encode(map[string]string{"launchd_token": launchdToken, "forgejo_token": "fg-456", "username": "tally"})
+		answer := map[string]string{"launchd_token": launchdToken, "forgejo_token": "fg-456", "username": "tally"}
+		if f.email != "" {
+			answer["email"] = f.email
+		}
+		json.NewEncoder(w).Encode(answer)
 	})
 	authed := func(h http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
@@ -224,6 +229,37 @@ func TestLoginSavesTokens(t *testing.T) {
 	saved, _ := cli.loadConfig()
 	if saved != (config{Username: "tally", Token: launchdToken}) {
 		t.Errorf("config holds %+v", saved)
+	}
+}
+
+func TestLoginPrintsTheEmailAddress(t *testing.T) {
+	isolateGit(t)
+	api := newFakeAPI(t)
+	api.email = "tally@example.com"
+	out := &bytes.Buffer{}
+	cli := &CLI{API: api.srv.URL, Git: "https://git.launchd.eu", ConfigDir: t.TempDir(), Out: out, OpenBrowser: api.openLogin}
+
+	if err := cli.Login(); err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(out.String(), "You are logged in as tally@example.com (username: tally).") {
+		t.Errorf("printed %q", out)
+	}
+}
+
+func TestLoginWithoutAnEmailAddressPrintsTheUsername(t *testing.T) {
+	isolateGit(t)
+	api := newFakeAPI(t)
+	out := &bytes.Buffer{}
+	cli := &CLI{API: api.srv.URL, Git: "https://git.launchd.eu", ConfigDir: t.TempDir(), Out: out, OpenBrowser: api.openLogin}
+
+	if err := cli.Login(); err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(out.String(), "You are logged in as tally.") {
+		t.Errorf("printed %q", out)
 	}
 }
 
