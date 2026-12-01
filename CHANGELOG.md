@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-01
+### Changed
+- The `launchd` skill description is now "Use when the user wants to build, plan, change or install a web app, or put it on Launchd." Before, the skill fired only on a deploy.
+- `SKILL.md` and `ai-instructions.md` hold the `golaunchd` commands, then the text from `https://hub.launchd.eu/ai/build-your-app.txt`.
+- When `hub` does not answer, the files get the line "Before you plan or change an app, read https://hub.launchd.eu/llms.txt." The login still succeeds.
+- `golaunchd mcp` sends `ai-instructions.md` as its MCP instructions, so Claude desktop gets the rules. With no file, it sends the `llms.txt` line.
+- Part of `launchdhq/infra` #115 (Task 4 of the AI builder guide plan). It needs `launchdhq/hub` #112, which is live.
+- Changed test: `TestLoginUpdatesAnExistingSkill` compared `SKILL.md` with the removed constant `skillFile`. It now expects the front matter, the commands, then the downloaded text.
+- New tests: `TestLoginWritesTheTextsIntoTheSkill`, `TestLoginWritesTheSkillWhenTheTextsFail`, `TestMCPSendsTheTextAsInstructions`, `TestMCPSendsTheLlmsLineWithoutAnInstructionsFile`.
+- `aiInstructions` now says "If you can run commands on the builder's computer, use these commands:" in place of "Run these commands in a terminal:" (`cli.go:35`). This text is the first part of the MCP instructions, and Claude desktop has no terminal. New test: `TestAIInstructionsRunTheCommandsOnlyOnTheBuildersComputer`.
+- The `minor` label makes a release.
+
 ## [0.3.0] - 2026-11-29
 ### Changed
 - The install URLs and the Go module path use `launchdhq/cli`. The old `waywho/launchd-cli` URLs still redirect.
@@ -72,7 +84,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Release from a labelled PR with pr-to-release
 
-[Unreleased]: https://github.com/launchdhq/cli/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/launchdhq/cli/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/launchdhq/cli/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/launchdhq/cli/compare/v0.2.5...v0.3.0
 [0.2.5]: https://github.com/launchdhq/cli/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/launchdhq/cli/compare/v0.2.3...v0.2.4
