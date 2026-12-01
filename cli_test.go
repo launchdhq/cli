@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"io"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -37,6 +38,7 @@ type fakeAPI struct {
 	authorizeURL     string
 	skill            string
 	email            string
+	texts            string
 }
 
 func newFakeAPI(t *testing.T) *fakeAPI {
@@ -117,6 +119,13 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 		}
 		json.NewEncoder(w).Encode(map[string]string{"status": status, "owner": "tally", "log_tail": f.logTail})
 	}))
+	mux.HandleFunc("GET /ai/build-your-app.txt", func(w http.ResponseWriter, r *http.Request) {
+		if f.texts == "" {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		io.WriteString(w, f.texts)
+	})
 	f.srv = httptest.NewServer(mux)
 	t.Cleanup(f.srv.Close)
 	return f
@@ -351,14 +360,16 @@ func TestLoginSaysTheSkillIsPresent(t *testing.T) {
 func TestLoginUpdatesAnExistingSkill(t *testing.T) {
 	isolateGit(t)
 	api := newFakeAPI(t)
+	api.texts = "# Start a new app\n"
 	cli, claudeDir := newLoginCLI(t, api)
+	cli.Public = api.srv.URL
 	writeFiles(t, claudeDir, map[string]string{"skills/launchd/SKILL.md": "old"})
 
 	if err := cli.Login(); err != nil {
 		t.Fatal(err)
 	}
 
-	if content, _ := os.ReadFile(filepath.Join(claudeDir, "skills", "launchd", "SKILL.md")); string(content) != skillFile {
+	if content, _ := os.ReadFile(filepath.Join(claudeDir, "skills", "launchd", "SKILL.md")); string(content) != skillFrontMatter+aiInstructions+"\n"+api.texts {
 		t.Errorf("skill file holds %q", content)
 	}
 }
@@ -376,6 +387,48 @@ func TestLoginWritesTheSkillAfterAYes(t *testing.T) {
 	content, err := os.ReadFile(filepath.Join(claudeDir, "skills", "launchd", "SKILL.md"))
 	if err != nil || !strings.HasPrefix(string(content), "---\nname: launchd\n") {
 		t.Errorf("skill file: %v, %q", err, content)
+	}
+}
+
+func TestLoginWritesTheTextsIntoTheSkill(t *testing.T) {
+	isolateGit(t)
+	api := newFakeAPI(t)
+	api.skill = "yes"
+	api.texts = "# Start a new app\n\nAsk the builder what the app does.\n"
+	cli, claudeDir := newLoginCLI(t, api)
+	cli.Public = api.srv.URL
+
+	if err := cli.Login(); err != nil {
+		t.Fatal(err)
+	}
+
+	body := aiInstructions + "\n" + api.texts
+	skill, _ := os.ReadFile(filepath.Join(claudeDir, "skills", "launchd", "SKILL.md"))
+	if want := "---\nname: launchd\ndescription: Use when the user wants to build, plan, change or install a web app, or put it on Launchd.\n---\n\n" + body; string(skill) != want {
+		t.Errorf("skill file holds %q, want %q", skill, want)
+	}
+	if instructions, _ := os.ReadFile(filepath.Join(cli.ConfigDir, "ai-instructions.md")); string(instructions) != body {
+		t.Errorf("instructions file holds %q", instructions)
+	}
+}
+
+func TestLoginWritesTheSkillWhenTheTextsFail(t *testing.T) {
+	isolateGit(t)
+	api := newFakeAPI(t)
+	api.skill = "yes"
+	cli, claudeDir := newLoginCLI(t, api)
+	cli.Public = api.srv.URL
+
+	if err := cli.Login(); err != nil {
+		t.Fatal(err)
+	}
+
+	body := aiInstructions + "\nBefore you plan or change an app, read https://hub.launchd.eu/llms.txt.\n"
+	if skill, _ := os.ReadFile(filepath.Join(claudeDir, "skills", "launchd", "SKILL.md")); string(skill) != skillFrontMatter+body {
+		t.Errorf("skill file holds %q", skill)
+	}
+	if instructions, _ := os.ReadFile(filepath.Join(cli.ConfigDir, "ai-instructions.md")); string(instructions) != body {
+		t.Errorf("instructions file holds %q", instructions)
 	}
 }
 
@@ -733,6 +786,15 @@ func TestAIInstructionsNameTheDataFolder(t *testing.T) {
 		if !strings.Contains(aiInstructions, line) {
 			t.Errorf("aiInstructions does not contain %q", line)
 		}
+	}
+}
+
+func TestAIInstructionsRunTheCommandsOnlyOnTheBuildersComputer(t *testing.T) {
+	if !strings.Contains(aiInstructions, "If you can run commands on the builder's computer, use these commands:") {
+		t.Errorf("aiInstructions does not limit the commands to the builder's computer: %q", aiInstructions)
+	}
+	if strings.Contains(aiInstructions, "in a terminal") {
+		t.Errorf("aiInstructions sends the reader to a terminal: %q", aiInstructions)
 	}
 }
 

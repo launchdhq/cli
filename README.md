@@ -21,14 +21,14 @@ Add the label `major`, `minor` or `patch` to a PR. Its merge makes the release.
 
 ## Commands
 
-- `golaunchd login` opens the browser at `auth.launchd.eu`. It stores the Forgejo token in the Git credential store for `git.launchd.eu`, and the `launchd` token in `<user config folder>/launchd/config.json` (mode `600`). It also writes `ai-instructions.md` in that folder. When Git has no credential helper, it sets the `store` helper for `git.launchd.eu` only.
+- `golaunchd login` opens the browser at `auth.launchd.eu`. It stores the Forgejo token in the Git credential store for `git.launchd.eu`, and the `launchd` token in `<user config folder>/launchd/config.json` (mode `600`). It also writes `ai-instructions.md` in that folder: the `golaunchd` commands, then the text from `https://hub.launchd.eu/ai/build-your-app.txt`. When `hub` does not answer, the file gets a line that points to `https://hub.launchd.eu/llms.txt`, and the login still succeeds. When the user says yes on the login page, or `skills/launchd/SKILL.md` exists in the Claude folder (`$CLAUDE_CONFIG_DIR`, else `~/.claude`), login writes the same text into that Claude skill. When Git has no credential helper, it sets the `store` helper for `git.launchd.eu` only.
 - `golaunchd logout` deletes both tokens.
 - `golaunchd deploy [--name <app name>] [--no-browser]` runs in the app folder:
   1. On the first deploy, it checks that the app name is free. The default name is the folder name, in lowercase, with `-` for other characters. It adds the Git remote `launchd` and leaves other remotes alone.
   2. It commits all files that `.gitignore` allows, but never a `.env` file. It stops when an earlier commit holds a `.env` file.
   3. It sends the `.env` values, except the names in `env_rules`, and prints only the names. When `deployer` has no app record before the push, the values arrive after the build started. Run `golaunchd deploy` again to use them.
   4. It pushes to `main`, waits for the build, and prints the app address or "Deploy failed" with the reason: the last lines of the build log, or why the app does not start. When the app is live, it opens the app address, and prints the app page `https://hub.launchd.eu/apps/<app name>` for invitations.
-- `golaunchd mcp` runs an MCP server over stdio for AI tools, with two tools:
+- `golaunchd mcp` runs an MCP server over stdio for AI tools. It sends `ai-instructions.md` as its MCP instructions, or the `llms.txt` line when the file does not exist. It has two tools:
   - `deploy` takes a zip from Downloads, or a full path, and pushes it. When the app name is taken, it asks before a replace.
   - `status` shows whether an app is building, live or failed.
 

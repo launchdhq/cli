@@ -16,8 +16,7 @@ import (
 
 func newMCPEnv(t *testing.T, cli *CLI) (*mcp.ClientSession, func()) {
 	t.Helper()
-	server := mcp.NewServer(&mcp.Implementation{Name: "golaunchd"}, nil)
-	registerMCPTools(server, cli)
+	server := newMCPServer(cli)
 
 	st, ct := mcp.NewInMemoryTransports()
 	serverDone := make(chan error, 1)
@@ -33,6 +32,28 @@ func newMCPEnv(t *testing.T, cli *CLI) (*mcp.ClientSession, func()) {
 		<-serverDone
 	}
 	return sess, cleanup
+}
+
+func TestMCPSendsTheTextAsInstructions(t *testing.T) {
+	env := newDeployEnv(t)
+	body := "# Launchd\n\n# Start a new app\n"
+	writeFiles(t, env.cli.ConfigDir, map[string]string{"ai-instructions.md": body})
+	sess, cleanup := newMCPEnv(t, env.cli)
+	defer cleanup()
+
+	if instructions := sess.InitializeResult().Instructions; instructions != body {
+		t.Errorf("instructions: %q", instructions)
+	}
+}
+
+func TestMCPSendsTheLlmsLineWithoutAnInstructionsFile(t *testing.T) {
+	env := newDeployEnv(t)
+	sess, cleanup := newMCPEnv(t, env.cli)
+	defer cleanup()
+
+	if instructions := sess.InitializeResult().Instructions; instructions != "Before you plan or change an app, read https://hub.launchd.eu/llms.txt.\n" {
+		t.Errorf("instructions: %q", instructions)
+	}
 }
 
 func TestMCPListsDeployAndStatus(t *testing.T) {
