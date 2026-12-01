@@ -32,7 +32,7 @@ const (
 const aiInstructions = `# Launchd
 
 Launchd puts a web app live at its own address. Only the people that the builder invites can open it.
-Run these commands in a terminal:
+If you can run commands on the builder's computer, use these commands:
 
 - ` + "`golaunchd deploy`" + `: run it in the app folder. It deploys the app and prints its address.
   - ` + "`--name <app name>`" + ` sets the app name. The default is the folder name. Use it when the name is taken.

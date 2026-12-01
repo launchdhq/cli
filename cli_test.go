@@ -789,6 +789,15 @@ func TestAIInstructionsNameTheDataFolder(t *testing.T) {
 	}
 }
 
+func TestAIInstructionsRunTheCommandsOnlyOnTheBuildersComputer(t *testing.T) {
+	if !strings.Contains(aiInstructions, "If you can run commands on the builder's computer, use these commands:") {
+		t.Errorf("aiInstructions does not limit the commands to the builder's computer: %q", aiInstructions)
+	}
+	if strings.Contains(aiInstructions, "in a terminal") {
+		t.Errorf("aiInstructions sends the reader to a terminal: %q", aiInstructions)
+	}
+}
+
 func TestDataFileWarnings(t *testing.T) {
 	warnings := dataFileWarnings([]string{"app.db", "db/x.sqlite3", "old.sqlite", "app.dbx", "README.md"})
 	want := []string{
