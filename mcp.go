@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -21,9 +23,17 @@ type statusArgs struct {
 }
 
 func runMCPServer(cli *CLI) error {
-	server := mcp.NewServer(&mcp.Implementation{Name: "golaunchd"}, nil)
+	return newMCPServer(cli).Run(context.Background(), &mcp.StdioTransport{})
+}
+
+func newMCPServer(cli *CLI) *mcp.Server {
+	instructions, err := os.ReadFile(filepath.Join(cli.ConfigDir, "ai-instructions.md"))
+	if err != nil {
+		instructions = []byte(textsFallback)
+	}
+	server := mcp.NewServer(&mcp.Implementation{Name: "golaunchd"}, &mcp.ServerOptions{Instructions: string(instructions)})
 	registerMCPTools(server, cli)
-	return server.Run(context.Background(), &mcp.StdioTransport{})
+	return server
 }
 
 func registerMCPTools(server *mcp.Server, cli *CLI) {

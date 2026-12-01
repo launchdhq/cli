@@ -48,12 +48,14 @@ Keep SQLite files and uploaded files in the folder in ` + "`$DATA_DIR`" + `. Fil
 If the Dockerfile sets a non-root USER, the Dockerfile must create /data and give it to that user.
 `
 
-const skillFile = `---
+const skillFrontMatter = `---
 name: launchd
-description: Use when the user wants to deploy an app or put it live on Launchd.
+description: Use when the user wants to build, plan, change or install a web app, or put it on Launchd.
 ---
 
-` + aiInstructions
+`
+
+const textsFallback = "Before you plan or change an app, read https://hub.launchd.eu/llms.txt.\n"
 
 var (
 	errLoggedOut   = errors.New("You are not logged in, or your login ended. Run golaunchd login.")
@@ -143,12 +145,13 @@ func (c *CLI) Login() error {
 	if err := c.saveConfig(config{Username: tokens.Username, Token: tokens.LaunchdToken}); err != nil {
 		return err
 	}
+	body := aiInstructions + "\n" + c.downloadTexts()
 	instructions := filepath.Join(c.ConfigDir, "ai-instructions.md")
-	if err := os.WriteFile(instructions, []byte(aiInstructions), 0o644); err != nil {
+	if err := os.WriteFile(instructions, []byte(body), 0o644); err != nil {
 		return err
 	}
 	if answer.Skill == "yes" || skill == "present" {
-		if err := c.writeSkill(); err != nil {
+		if err := c.writeSkill(body); err != nil {
 			return err
 		}
 	}
@@ -160,12 +163,25 @@ func (c *CLI) Login() error {
 	return nil
 }
 
-func (c *CLI) writeSkill() error {
+func (c *CLI) downloadTexts() string {
+	response, err := httpClient.Get(c.Public + "/ai/build-your-app.txt")
+	if err != nil {
+		return textsFallback
+	}
+	defer response.Body.Close()
+	texts, err := io.ReadAll(response.Body)
+	if err != nil || response.StatusCode != http.StatusOK {
+		return textsFallback
+	}
+	return string(texts)
+}
+
+func (c *CLI) writeSkill(body string) error {
 	dir := filepath.Join(c.ClaudeDir, "skills", "launchd")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte(skillFile), 0o644)
+	return os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte(skillFrontMatter+body), 0o644)
 }
 
 func (c *CLI) Logout() error {
