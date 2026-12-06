@@ -41,6 +41,10 @@
     {
       "name": "status",
       "description": "Shows whether a Launchd app is building, live, or failed, with the last lines of the build log when it failed."
+    },
+    {
+      "name": "logs",
+      "description": "Shows all the lines of the last deploy, and the last 100 lines that the app printed. The app log can show a value that the app prints."
     }
   ],
   "compatibility": {

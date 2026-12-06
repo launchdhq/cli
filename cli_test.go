@@ -119,6 +119,14 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 		}
 		json.NewEncoder(w).Encode(map[string]string{"status": status, "owner": "tally", "log_tail": f.logTail})
 	}))
+	mux.HandleFunc("GET /api/apps/{name}/logs", authed(func(w http.ResponseWriter, r *http.Request) {
+		if r.PathValue("name") != "crm" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		json.NewEncoder(w).Encode(map[string]any{"deploy_status": "failed",
+			"deploy_log": []string{"Building", "ERROR: failed to build"}, "app_log": []string{"Listening on 0.0.0.0:80"}})
+	}))
 	mux.HandleFunc("GET /ai/build-your-app.txt", func(w http.ResponseWriter, r *http.Request) {
 		if f.texts == "" {
 			w.WriteHeader(http.StatusInternalServerError)

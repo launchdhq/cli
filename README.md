@@ -28,9 +28,11 @@ Add the label `major`, `minor` or `patch` to a PR. Its merge makes the release.
   2. It commits all files that `.gitignore` allows, but never a `.env` file. It stops when an earlier commit holds a `.env` file.
   3. It sends the `.env` values, except the names in `env_rules`, and prints only the names. When `deployer` has no app record before the push, the values arrive after the build started. Run `golaunchd deploy` again to use them.
   4. It pushes to `main`, waits for the build, and prints the app address or "Deploy failed" with the reason: the last lines of the build log, or why the app does not start. When the app is live, it opens the app address, and prints the app page `https://hub.launchd.eu/apps/<app name>` for invitations.
-- `golaunchd mcp` runs an MCP server over stdio for AI tools. It sends `ai-instructions.md` as its MCP instructions, or the `llms.txt` line when the file does not exist. It has two tools:
+- `golaunchd mcp` runs an MCP server over stdio for AI tools. It sends `ai-instructions.md` as its MCP instructions, or the `llms.txt` line when the file does not exist. It has three tools:
   - `deploy` takes a zip from Downloads, or a full path, and pushes it. When the app name is taken, it asks before a replace.
   - `status` shows whether an app is building, live or failed.
+  - `logs` gives the same text as `golaunchd logs`.
+- `golaunchd logs <app name>` prints the deploy log, with all the lines of the last deploy, also while it builds. Then it prints the app log: the last 100 lines that the app printed. The app log can show a secret that the app prints.
 
 `golaunchd` has no command to invite people. To invite a person, open `https://hub.launchd.eu/apps/<app name>`, type the email address, and click **Invite**. The person gets an email with the app address.
 

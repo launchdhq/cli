@@ -48,6 +48,17 @@ func registerMCPTools(server *mcp.Server, cli *CLI) {
 	)
 	mcp.AddTool(server,
 		&mcp.Tool{
+			Name: "logs",
+			Description: "Shows the logs of a Launchd app. The deploy log has all the lines of the last deploy, also while it builds. " +
+				"The app log has the last 100 lines that the app printed. " +
+				"The app log can show a value that the app prints, for example a secret. Do not show such a value to the user.",
+		},
+		func(ctx context.Context, req *mcp.CallToolRequest, args statusArgs) (*mcp.CallToolResult, any, error) {
+			return mcpLogs(cli, args)
+		},
+	)
+	mcp.AddTool(server,
+		&mcp.Tool{
 			Name:        "status",
 			Description: "Shows whether a Launchd app is building, live, or failed. When it failed, it shows the reason: the last lines of the build log, or why the app does not start.",
 		},
@@ -111,6 +122,22 @@ func mcpStatus(cli *CLI, args statusArgs) (*mcp.CallToolResult, any, error) {
 		text += "\n" + status.LogTail
 	}
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}, nil, nil
+}
+
+func mcpLogs(cli *CLI, args statusArgs) (*mcp.CallToolResult, any, error) {
+	mc := cliForMCP(cli, &bytes.Buffer{})
+
+	logs, err := mc.Logs(args.Name)
+	if errors.Is(err, errLoggedOut) {
+		if loginErr := mc.Login(); loginErr != nil {
+			return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: loginErr.Error()}}, IsError: true}, nil, nil
+		}
+		logs, err = mc.Logs(args.Name)
+	}
+	if err != nil {
+		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}}, IsError: true}, nil, nil
+	}
+	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: logs.String()}}}, nil, nil
 }
 
 func cliForMCP(cli *CLI, out io.Writer) *CLI {
