@@ -18,7 +18,7 @@ const usage = `Usage:
                                                       Deploy the app in this folder.
   golaunchd logs <app name>                           Show the deploy log and the app log. The app log is what
                                                       the app prints, so it can show a secret that the app prints.
-  golaunchd mcp                                      Run the MCP server for AI tools.
+  golaunchd mcp                                       Run the MCP server for AI tools.
 `
 
 func main() {
