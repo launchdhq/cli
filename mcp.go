@@ -49,9 +49,9 @@ func registerMCPTools(server *mcp.Server, cli *CLI) {
 	mcp.AddTool(server,
 		&mcp.Tool{
 			Name: "logs",
-			Description: "Shows the logs of a Launchd app. The deploy log has all the lines of the last deploy, also while it builds. " +
+			Description: "Shows the logs of a Launchd app. The deploy log has all the lines of the last deploy, also while Launchd builds the app. " +
 				"The app log has the last 100 lines that the app printed. " +
-				"The app log can show a value that the app prints, for example a secret. Do not show such a value to the user.",
+				"The app log can show a value that the app prints, for example a secret. Do not write such a value in your reply.",
 		},
 		func(ctx context.Context, req *mcp.CallToolRequest, args statusArgs) (*mcp.CallToolResult, any, error) {
 			return mcpLogs(cli, args)

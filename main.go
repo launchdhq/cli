@@ -16,8 +16,8 @@ const usage = `Usage:
   golaunchd logout                                    Log this computer out.
   golaunchd deploy [--name <app name>] [--database <sqlite|postgresql|json|none>] [--no-browser]
                                                       Deploy the app in this folder.
-  golaunchd logs <app name>                           Show the deploy log and the app log. The app log is what
-                                                      the app prints, so it can show a secret that the app prints.
+  golaunchd logs <app name>                           Show the deploy log and the app log. The app log can show
+                                                      a value that the app prints, for example a secret.
   golaunchd mcp                                       Run the MCP server for AI tools.
 `
 

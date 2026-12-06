@@ -44,7 +44,7 @@
     },
     {
       "name": "logs",
-      "description": "Shows all the lines of the last deploy, and the last 100 lines that the app printed. The app log can show a value that the app prints."
+      "description": "Shows the deploy log and the app log of a Launchd app. The app log can show a value that the app prints, for example a secret."
     }
   ],
   "compatibility": {
