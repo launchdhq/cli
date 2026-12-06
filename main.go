@@ -16,7 +16,9 @@ const usage = `Usage:
   golaunchd logout                                    Log this computer out.
   golaunchd deploy [--name <app name>] [--database <sqlite|postgresql|json|none>] [--no-browser]
                                                       Deploy the app in this folder.
-  golaunchd mcp                                       Run the MCP server for AI tools.
+  golaunchd logs <app name>                           Show the deploy log and the app log. The app log is what
+                                                      the app prints, so it can show a secret that the app prints.
+  golaunchd mcp                                      Run the MCP server for AI tools.
 `
 
 func main() {
@@ -73,6 +75,16 @@ func execute(cli *CLI, args []string) error {
 			}
 			cli.Database = *database
 			return cli.Deploy(*name, *noBrowser)
+		case "logs":
+			if len(args) != 2 {
+				break
+			}
+			logs, err := cli.Logs(args[1])
+			if err != nil {
+				return err
+			}
+			fmt.Fprint(cli.Out, logs)
+			return nil
 		case "mcp":
 			return runMCPServer(cli)
 		}
