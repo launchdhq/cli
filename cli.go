@@ -214,6 +214,9 @@ func (c *CLI) Deploy(name string, noBrowser bool) error {
 			return err
 		}
 	}
+	if err := c.checkApp(); err != nil {
+		return err
+	}
 	if err := c.checkDatabase(); err != nil {
 		return err
 	}
