@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-07
+### Added
+- `golaunchd deploy` and the MCP `deploy` tool check the app before the push. With a problem, they print what Launchd found, why the app fails and how to fix it, and they do not push.
+- Merge and deploy `launchdhq/hub` #153 first. Without `POST /api/app-checks`, each deploy stops with a `404` error.
+- `checkApp` sends the file names of the top folder, one file name of the `public` folder, and the content of `package.json`. The check in `hub` reads no other path, so a large repo stays under the limit of 5,000 paths.
+- The check needs no token.
+- In `DeployZip`, `git init` now comes before the database question, because the check lists the files with `git ls-files`.
+
 ## [0.4.1] - 2026-12-07
 ### Added
 - `golaunchd logs <app name>` prints all the lines of the last deploy, and the last 100 lines that the app printed.
@@ -94,7 +102,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Release from a labelled PR with pr-to-release
 
-[Unreleased]: https://github.com/launchdhq/cli/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/launchdhq/cli/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/launchdhq/cli/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/launchdhq/cli/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/launchdhq/cli/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/launchdhq/cli/compare/v0.2.5...v0.3.0
