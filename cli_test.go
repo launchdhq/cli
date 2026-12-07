@@ -42,6 +42,7 @@ type fakeAPI struct {
 	problems         []appProblem
 	checkedPaths     []string
 	checkedFiles     map[string]string
+	asked            string
 }
 
 func newFakeAPI(t *testing.T) *fakeAPI {
@@ -130,6 +131,14 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 		json.NewEncoder(w).Encode(map[string]any{"deploy_status": "failed",
 			"deploy_log": []string{"Building", "ERROR: failed to build"}, "app_log": []string{"Listening on 0.0.0.0:80"}})
 	}))
+	mux.HandleFunc("GET /api/answers", func(w http.ResponseWriter, r *http.Request) {
+		f.asked = r.URL.Query().Get("q")
+		if strings.TrimSpace(f.asked) == "" || len(f.asked) > 500 {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			return
+		}
+		json.NewEncoder(w).Encode(map[string]string{"answer": "Can the app send email?\nYes, through an outside email service, such as Gmail."})
+	})
 	mux.HandleFunc("POST /api/app-checks", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Paths []string          `json:"paths"`

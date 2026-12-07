@@ -49,6 +49,10 @@
     {
       "name": "check_app",
       "description": "Checks if Launchd can build and start an app. It does not deploy the app. It gives each problem with the cause and the fix."
+    },
+    {
+      "name": "ask_launchd",
+      "description": "Answers a question about how to build an app for Launchd, with at most 3 short answers from the Launchd rules."
     }
   ],
   "compatibility": {
