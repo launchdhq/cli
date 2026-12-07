@@ -39,6 +39,9 @@ type fakeAPI struct {
 	skill            string
 	email            string
 	texts            string
+	problems         []appProblem
+	checkedPaths     []string
+	checkedFiles     map[string]string
 }
 
 func newFakeAPI(t *testing.T) *fakeAPI {
@@ -127,6 +130,15 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 		json.NewEncoder(w).Encode(map[string]any{"deploy_status": "failed",
 			"deploy_log": []string{"Building", "ERROR: failed to build"}, "app_log": []string{"Listening on 0.0.0.0:80"}})
 	}))
+	mux.HandleFunc("POST /api/app-checks", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Paths []string          `json:"paths"`
+			Files map[string]string `json:"files"`
+		}
+		json.NewDecoder(r.Body).Decode(&body)
+		f.checkedPaths, f.checkedFiles = body.Paths, body.Files
+		json.NewEncoder(w).Encode(map[string][]appProblem{"problems": f.problems})
+	})
 	mux.HandleFunc("GET /ai/build-your-app.txt", func(w http.ResponseWriter, r *http.Request) {
 		if f.texts == "" {
 			w.WriteHeader(http.StatusInternalServerError)
