@@ -22,6 +22,11 @@ type statusArgs struct {
 	Name string `json:"name" jsonschema:"The app name that deploy gave."`
 }
 
+type checkAppArgs struct {
+	Paths []string          `json:"paths" jsonschema:"The path of each file of the app, from the top folder of the app. Examples: index.html, src/server.js. At most 5,000 paths."`
+	Files map[string]string `json:"files,omitempty" jsonschema:"The content of package.json, if the app has this file. The key is the path, and the value is the content."`
+}
+
 func runMCPServer(cli *CLI) error {
 	return newMCPServer(cli).Run(context.Background(), &mcp.StdioTransport{})
 }
@@ -44,6 +49,25 @@ func registerMCPTools(server *mcp.Server, cli *CLI) {
 		},
 		func(ctx context.Context, req *mcp.CallToolRequest, args deployArgs) (*mcp.CallToolResult, any, error) {
 			return mcpDeploy(cli, args)
+		},
+	)
+	mcp.AddTool(server,
+		&mcp.Tool{
+			Name: "check_app",
+			Description: "Check if Launchd can build and start an app. This tool does not deploy the app. " +
+				"Call it while you build the app, and call it again before you deploy. " +
+				"It gives each problem that Launchd found, with the cause and the fix. " +
+				"It reads only the file paths and package.json, so it cannot find all problems.",
+		},
+		func(ctx context.Context, req *mcp.CallToolRequest, args checkAppArgs) (*mcp.CallToolResult, any, error) {
+			text, err := cli.appProblems(args.Paths, args.Files)
+			if err != nil {
+				return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}}, IsError: true}, nil, nil
+			}
+			if text == "" {
+				text = noProblems
+			}
+			return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}, nil, nil
 		},
 	)
 	mcp.AddTool(server,

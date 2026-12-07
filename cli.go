@@ -38,6 +38,7 @@ If you can run commands on the builder's computer, use these commands:
   - ` + "`--name <app name>`" + ` sets the app name. The default is the folder name. Use it when the name is taken.
   - ` + "`--database <sqlite, postgresql, json or none>`" + ` writes launchd.toml. Use it when Launchd cannot find which database the app needs.
   - ` + "`--no-browser`" + ` does not open the app page in the browser.
+- ` + "`golaunchd check`" + `: run it in the app folder while you build the app, and before you deploy. It does not deploy the app. It prints each problem that Launchd found, with the cause and the fix. It reads only the file names and package.json, so it cannot find all problems. It needs no login.
 - ` + "`golaunchd logs <app name>`" + `: prints the deploy log and the app log. The deploy log has all the lines of the last deploy. The app log has the last 100 lines that the app printed. Use the command when a deploy failed or the app does not work. The app log can show a value that the app prints, for example a secret. Do not write such a value in your reply.
 - ` + "`golaunchd login`" + `: run it when a command says that the login ended.
 - ` + "`golaunchd logout`" + `: logs this computer out.
