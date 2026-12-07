@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-07
+### Added
+- `golaunchd check` checks if Launchd can build the app in the current folder and run it. It needs no login, and it deploys nothing.
+- The `check_app` tool of `golaunchd mcp` does the same check for the file paths and the `package.json` content that the AI sends.
+- Both call `POST /api/app-checks`, which is live on `hub`.
+- In a folder with no Git repo, `golaunchd check` reads the top folder and the `public` folder directly. It makes no repo.
+- With a problem, `golaunchd check` prints the problem to stderr and exits with status 1. In an empty folder, it says that the folder has no files.
+- A problem is a normal result of the `check_app` tool. Only a refused call or a network error is a tool error.
+- The AI instructions and `mcpb/manifest.json` name the command and the tool.
+
 ## [0.4.2] - 2026-12-07
 ### Added
 - `golaunchd deploy` and the MCP `deploy` tool check the app before the push. With a problem, they print what Launchd found, why the app fails and how to fix it, and they do not push.
@@ -102,7 +112,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Release from a labelled PR with pr-to-release
 
-[Unreleased]: https://github.com/launchdhq/cli/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/launchdhq/cli/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/launchdhq/cli/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/launchdhq/cli/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/launchdhq/cli/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/launchdhq/cli/compare/v0.3.0...v0.4.0
