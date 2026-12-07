@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 
@@ -25,6 +27,10 @@ type statusArgs struct {
 type checkAppArgs struct {
 	Paths []string          `json:"paths" jsonschema:"The path of each file of the app, from the top folder of the app. Examples: index.html, src/server.js. At most 5,000 paths."`
 	Files map[string]string `json:"files,omitempty" jsonschema:"The content of package.json, if the app has this file. The key is the path, and the value is the content."`
+}
+
+type askLaunchdArgs struct {
+	Question string `json:"question" jsonschema:"One question in English, with at most 500 characters."`
 }
 
 func runMCPServer(cli *CLI) error {
@@ -68,6 +74,27 @@ func registerMCPTools(server *mcp.Server, cli *CLI) {
 				text = noProblems
 			}
 			return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}, nil, nil
+		},
+	)
+	mcp.AddTool(server,
+		&mcp.Tool{
+			Name: "ask_launchd",
+			Description: "Ask Launchd a question about how to build an app for Launchd. Examples: \"Can the app send email?\", " +
+				"\"Where do I keep uploaded files?\". The tool gives at most 3 short answers from the Launchd rules. " +
+				"Call it when you are not sure what Launchd can do. Call it before you choose how to build a part of the app.",
+		},
+		func(ctx context.Context, req *mcp.CallToolRequest, args askLaunchdArgs) (*mcp.CallToolResult, any, error) {
+			var answer struct {
+				Answer string `json:"answer"`
+			}
+			status, err := cli.request(http.MethodGet, "/api/answers?q="+url.QueryEscape(args.Question), "", nil, &answer)
+			if status == http.StatusUnprocessableEntity {
+				err = errors.New("Launchd refused the question. Send one question of 1 to 500 characters.")
+			}
+			if err != nil {
+				return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}}, IsError: true}, nil, nil
+			}
+			return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: answer.Answer}}}, nil, nil
 		},
 	)
 	mcp.AddTool(server,
