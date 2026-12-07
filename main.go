@@ -16,6 +16,7 @@ const usage = `Usage:
   golaunchd logout                                    Log this computer out.
   golaunchd deploy [--name <app name>] [--database <sqlite|postgresql|json|none>] [--no-browser]
                                                       Deploy the app in this folder.
+  golaunchd check                                     Check if Launchd can build and start the app in this folder.
   golaunchd logs <app name>                           Show the deploy log and the app log. The app log can show
                                                       a value that the app prints, for example a secret.
   golaunchd mcp                                       Run the MCP server for AI tools.
@@ -75,6 +76,8 @@ func execute(cli *CLI, args []string) error {
 			}
 			cli.Database = *database
 			return cli.Deploy(*name, *noBrowser)
+		case "check":
+			return cli.Check()
 		case "logs":
 			if len(args) != 2 {
 				break
