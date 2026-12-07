@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-07
+### Added
+- The MCP tool `ask_launchd` takes one question about the Launchd rules, and gives at most 3 short answers from `hub`. It needs no login.
+- The tool calls `GET /api/answers?q=` on `hub`. The `launchdhq/hub` PR of the same name adds that address, so merge that PR first.
+- When `hub` answers `422`, the tool gives the error "Launchd refused the question. Send one question of 1 to 500 characters."
+- `mcpb/manifest.json` and `README.md` name the new tool.
+- The tool description is equal to the description of the `hub` tool.
+- The question goes into the query with `url.QueryEscape`. The test sends a question with `&`.
+
 ## [0.4.3] - 2026-12-07
 ### Added
 - `golaunchd check` checks if Launchd can build the app in the current folder and run it. It needs no login, and it deploys nothing.
@@ -112,7 +121,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Release from a labelled PR with pr-to-release
 
-[Unreleased]: https://github.com/launchdhq/cli/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/launchdhq/cli/compare/v0.4.4...HEAD
+[0.4.4]: https://github.com/launchdhq/cli/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/launchdhq/cli/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/launchdhq/cli/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/launchdhq/cli/compare/v0.4.0...v0.4.1
