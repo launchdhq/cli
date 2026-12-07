@@ -6,11 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.4.1] - 2026-12-07
 ### Added
 - `golaunchd logs <app name>` prints all the lines of the last deploy, and the last 100 lines that the app printed.
 - The Claude desktop extension has a `logs` tool that gives the same text.
 - The help text, the tool description and `ai-instructions.md` say that the app log can show a secret that the app prints.
 - An app that the builder does not own gives "You have no app with the name <name>."
+### Changed
+- The `logs` tool, the help text, the extension manifest and `ai-instructions.md` name the deploy log and the app log before they use the names.
+- The AI gets one clear instruction for a value that the app prints: "Do not write such a value in your reply."
 
 ## [0.4.0] - 2026-12-01
 ### Changed
@@ -89,7 +94,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Release from a labelled PR with pr-to-release
 
-[Unreleased]: https://github.com/launchdhq/cli/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/launchdhq/cli/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/launchdhq/cli/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/launchdhq/cli/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/launchdhq/cli/compare/v0.2.5...v0.3.0
 [0.2.5]: https://github.com/launchdhq/cli/compare/v0.2.4...v0.2.5
