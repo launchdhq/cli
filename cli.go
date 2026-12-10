@@ -44,7 +44,7 @@ If you can run commands on the builder's computer, use these commands:
 - ` + "`golaunchd logout`" + `: logs this computer out.
 
 ` + "`golaunchd deploy`" + ` sends the values in ` + "`.env`" + ` as secrets, and never pushes the ` + "`.env`" + ` file.
-When the deploy fails, it prints "Deploy failed" and the reason: the last lines of the build log, or why the app does not start.
+When the deployment fails, it prints "Deployment failed" and the reason: the last lines of the build log, or why the app does not start.
 Invites and secrets are on https://hub.launchd.eu/apps.
 Keep SQLite files and uploaded files in the folder in ` + "`$DATA_DIR`" + `. Files in other folders are lost on each deploy.
 If the Dockerfile sets a non-root USER, the Dockerfile must create /data and give it to that user.
@@ -86,9 +86,11 @@ type config struct {
 }
 
 type appStatus struct {
-	Status  string `json:"status"`
-	LogTail string `json:"log_tail"`
-	Host    string `json:"-"`
+	Deployment struct {
+		Status  string `json:"status"`
+		LogTail string `json:"log_tail"`
+	} `json:"deployment"`
+	Host string `json:"-"`
 }
 
 func (c *CLI) Login() error {
@@ -277,12 +279,12 @@ func (c *CLI) Deploy(name string, noBrowser bool) error {
 		}
 		fmt.Fprintln(c.Out, "The first build started before Launchd had the secrets. Run golaunchd deploy again to use them.")
 	}
-	if status.Status == "failed" {
-		fmt.Fprintf(c.Out, "Deploy failed. The reason:\n%s\n", status.LogTail)
+	if status.Deployment.Status == "failed" {
+		fmt.Fprintf(c.Out, "Deployment failed. The reason:\n%s\n", status.Deployment.LogTail)
 		return errBuildFailed
 	}
 
-	fmt.Fprintf(c.Out, "Your app is live at https://%s\n", host)
+	fmt.Fprintf(c.Out, "Your app is deployed at https://%s\n", host)
 	if !noBrowser {
 		fmt.Fprintf(c.Out, "Invite people on the app page: %s/apps/%s\n", c.Public, url.PathEscape(name))
 		c.OpenBrowser("https://" + host)
@@ -408,7 +410,7 @@ func (c *CLI) commit(username string) error {
 
 func (c *CLI) waitForDeploy(token, name string) (appStatus, error) {
 	start := time.Now()
-	sawDeploying := false
+	sawBuilding := false
 	for time.Since(start) < deployTimeout {
 		var status appStatus
 		code, err := c.request(http.MethodGet, "/api/apps/"+url.PathEscape(name)+"/status", token, nil, &status)
@@ -416,10 +418,10 @@ func (c *CLI) waitForDeploy(token, name string) (appStatus, error) {
 		case errors.Is(err, errNotFound), code == http.StatusBadGateway, code == http.StatusServiceUnavailable:
 		case err != nil:
 			return status, err
-		case status.Status == "deploying":
-			sawDeploying = true
-		// Until deployer starts the new deploy, the status is the one of the last deploy.
-		case sawDeploying || time.Since(start) >= c.DeployWait:
+		case status.Deployment.Status == "building", status.Deployment.Status == "":
+			sawBuilding = true
+		// Until deployer creates the new deployment, the deployment is the one before the push.
+		case sawBuilding || time.Since(start) >= c.DeployWait:
 			return status, nil
 		}
 		time.Sleep(c.PollInterval)

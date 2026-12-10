@@ -28,10 +28,10 @@ Add the label `major`, `minor` or `patch` to a PR. Its merge makes the release.
   2. On the first deploy, it checks that the app name is free. The default name is the folder name, in lowercase, with `-` for other characters. It adds the Git remote `launchd` and leaves other remotes alone.
   3. It commits all files that `.gitignore` allows, but never a `.env` file. It stops when an earlier commit holds a `.env` file.
   4. It sends the `.env` values, except the names in `env_rules`, and prints only the names. When `deployer` has no app record before the push, the values arrive after the build started. Run `golaunchd deploy` again to use them.
-  5. It pushes to `main`, waits for the build, and prints the app address or "Deploy failed" with the reason: the last lines of the build log, or why the app does not start. When the app is live, it opens the app address, and prints the app page `https://hub.launchd.eu/apps/<app name>` for invitations.
+  5. It pushes to `main`, waits for the newest deployment to finish, and prints the app address or "Deployment failed" with the reason: the last lines of the build log, or why the app does not start. When the app is deployed, it opens the app address, and prints the app page `https://hub.launchd.eu/apps/<app name>` for invitations.
 - `golaunchd mcp` runs an MCP server over stdio for AI tools. It sends `ai-instructions.md` as its MCP instructions, or the `llms.txt` line when the file does not exist. It has five tools:
   - `deploy` takes a zip from Downloads, or a full path, and pushes it. When the app name is taken, it asks before a replace.
-  - `status` shows whether an app is building, live or failed.
+  - `status` shows the deployment status of an app: building, deployed or deployment failed.
   - `logs` gives the same text as `golaunchd logs`.
   - `check_app` takes the file paths of an app and the content of `package.json`, and gives the problems that `hub` finds. It deploys nothing.
   - `ask_launchd` takes one question about the Launchd rules, and gives at most 3 short answers from `hub` (`GET /api/answers?q=`). It needs no login.

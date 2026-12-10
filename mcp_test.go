@@ -75,7 +75,7 @@ func TestMCPListsDeployAndStatus(t *testing.T) {
 	if byName["deploy"] != wantDeploy {
 		t.Errorf("deploy description: %q", byName["deploy"])
 	}
-	wantStatus := "Shows whether a Launchd app is building, live, or failed. When it failed, it shows the reason: the last lines of the build log, or why the app does not start."
+	wantStatus := "Shows the deployment status of a Launchd app: building, deployed or deployment failed. When the deployment failed, it shows the reason: the last lines of the build log, or why the app does not start."
 	if byName["status"] != wantStatus {
 		t.Errorf("status description: %q", byName["status"])
 	}
@@ -193,33 +193,6 @@ func TestMCPDeployAsksBeforeReplacing(t *testing.T) {
 	}
 }
 
-func TestMCPStatusGivesTheLogTailWhenFailed(t *testing.T) {
-	env := newDeployEnv(t)
-	env.api.statuses = []string{"failed"}
-	env.api.logTail = "Gem::MissingSpecError: rails"
-
-	sess, cleanup := newMCPEnv(t, env.cli)
-	defer cleanup()
-
-	result, err := sess.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "status",
-		Arguments: map[string]any{"name": "my-app"},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	var text strings.Builder
-	for _, c := range result.Content {
-		if tc, ok := c.(*mcp.TextContent); ok {
-			text.WriteString(tc.Text)
-		}
-	}
-	if !strings.Contains(text.String(), "Gem::MissingSpecError: rails") {
-		t.Errorf("result does not show log tail: %q", text.String())
-	}
-}
-
 func TestMCPDeployGivesTheAppAddress(t *testing.T) {
 	env := newDeployEnv(t, "my-app")
 	env.cli.Downloads = t.TempDir()
@@ -241,23 +214,32 @@ func TestMCPDeployGivesTheAppAddress(t *testing.T) {
 	}
 }
 
-func TestMCPStatusGivesTheAppAddressWhenLive(t *testing.T) {
-	env := newDeployEnv(t)
-	env.api.statuses = []string{"live"}
+func TestMCPStatusGivesTheDeploymentStatus(t *testing.T) {
+	for _, test := range []struct{ status, want string }{
+		{"building", "App my-app: building."},
+		{"succeeded", "App my-app: deployed at https://my-app-tally.apps.golaunchd.eu."},
+		{"failed", "App my-app: deployment failed.\nGem::MissingSpecError: rails"},
+		{"no deployment", "App my-app: Launchd has no deployment of this app."},
+	} {
+		t.Run(test.status, func(t *testing.T) {
+			env := newDeployEnv(t)
+			env.api.statuses = []string{test.status}
+			env.api.logTail = "Gem::MissingSpecError: rails"
+			sess, cleanup := newMCPEnv(t, env.cli)
+			defer cleanup()
 
-	sess, cleanup := newMCPEnv(t, env.cli)
-	defer cleanup()
+			result, err := sess.CallTool(context.Background(), &mcp.CallToolParams{
+				Name:      "status",
+				Arguments: map[string]any{"name": "my-app"},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
 
-	result, err := sess.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "status",
-		Arguments: map[string]any{"name": "my-app"},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if text := mcpText(result); !strings.Contains(text, "App my-app: live at https://my-app-tally.apps.golaunchd.eu.") {
-		t.Errorf("result has no address: %q", text)
+			if text := mcpText(result); text != test.want {
+				t.Errorf("got %q", text)
+			}
+		})
 	}
 }
 

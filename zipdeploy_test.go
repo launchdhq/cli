@@ -176,7 +176,7 @@ func TestDeployZipReplacesOnTopOfTheHistory(t *testing.T) {
 	env.cli.Downloads = downloads2
 	zipPath2 := filepath.Join(downloads2, "my-app (1).zip")
 	writeZip(t, zipPath2, map[string]string{"app.rb": "puts 2\n"})
-	env.api.statuses = []string{"deploying", "live"}
+	env.api.statuses = []string{"building", "succeeded"}
 	env.out.Reset()
 
 	_, err = env.cli.DeployZip("my-app (1).zip", true)
