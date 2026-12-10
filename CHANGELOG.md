@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.5.0] - 2026-12-10
 ### Added
 - Weekly Dependabot updates for Go modules: group `go` for minor and patch, group `go-major` for major.
 - Go security updates: group `go-security` for minor and patch, group `go-security-major` for major.
@@ -14,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bump actions/checkout from 4 to 7
 - Bump actions/setup-go from 5 to 7
 - Bump github.com/modelcontextprotocol/go-sdk from 1.8.0 to 1.9.0 in the go group
+- Read the deployment status and the health status
 ### Fixed
 - Remove the accidental v1.0.0 release from the changelog.
 - Dependabot pull requests no longer get a patch, minor or major release label.
@@ -132,7 +135,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Release from a labelled PR with pr-to-release
 
-[Unreleased]: https://github.com/launchdhq/cli/compare/v0.4.4...HEAD
+[Unreleased]: https://github.com/launchdhq/cli/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/launchdhq/cli/compare/v0.4.4...v0.5.0
 [0.4.4]: https://github.com/launchdhq/cli/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/launchdhq/cli/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/launchdhq/cli/compare/v0.4.1...v0.4.2
