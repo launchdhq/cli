@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- Weekly Dependabot updates for Go modules: group `go` for minor and patch, group `go-major` for major.
+- Go security updates: group `go-security` for minor and patch, group `go-security-major` for major.
+- Weekly Dependabot updates for GitHub Actions.
 
 ## [0.4.4] - 2026-12-07
 ### Added
