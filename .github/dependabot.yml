@@ -7,9 +7,18 @@ updates:
     groups:
       go:
         patterns: ["*"]
+        update-types: [minor, patch]
+      go-major:
+        patterns: ["*"]
+        update-types: [major]
       go-security:
         applies-to: security-updates
         patterns: ["*"]
+        update-types: [minor, patch]
+      go-security-major:
+        applies-to: security-updates
+        patterns: ["*"]
+        update-types: [major]
   - package-ecosystem: github-actions
     directory: /
     schedule:
