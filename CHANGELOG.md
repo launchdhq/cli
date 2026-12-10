@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Bump actions/checkout from 4 to 7
 - Bump actions/setup-go from 5 to 7
+- Bump github.com/modelcontextprotocol/go-sdk from 1.8.0 to 1.9.0 in the go group
 ### Fixed
 - Remove the accidental v1.0.0 release from the changelog.
 
