@@ -6,10 +6,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-### Changed
-- Bump actions/checkout from 4 to 7
-
-## [1.0.0] - 2026-12-10
 ### Added
 - Weekly Dependabot updates for Go modules: group `go` for minor and patch, group `go-major` for major.
 - Go security updates: group `go-security` for minor and patch, group `go-security-major` for major.
@@ -131,8 +127,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Release from a labelled PR with pr-to-release
 
-[Unreleased]: https://github.com/launchdhq/cli/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/launchdhq/cli/compare/v0.4.4...v1.0.0
+[Unreleased]: https://github.com/launchdhq/cli/compare/v0.4.4...HEAD
 [0.4.4]: https://github.com/launchdhq/cli/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/launchdhq/cli/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/launchdhq/cli/compare/v0.4.1...v0.4.2
