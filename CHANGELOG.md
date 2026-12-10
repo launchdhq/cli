@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Weekly Dependabot updates for GitHub Actions.
 ### Changed
 - Bump actions/checkout from 4 to 7
+- Bump actions/setup-go from 5 to 7
 ### Fixed
 - Remove the accidental v1.0.0 release from the changelog.
 
