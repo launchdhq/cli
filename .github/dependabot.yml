@@ -4,6 +4,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Dependabot also adds a semver label that matches a repo label, and pr-to-release releases on `major`.
+    labels: [dependencies, go]
     groups:
       go:
         patterns: ["*"]
@@ -23,3 +25,4 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    labels: [dependencies, github_actions]
