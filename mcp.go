@@ -111,7 +111,7 @@ func registerMCPTools(server *mcp.Server, cli *CLI) {
 	mcp.AddTool(server,
 		&mcp.Tool{
 			Name:        "status",
-			Description: "Shows whether a Launchd app is building, live, or failed. When it failed, it shows the reason: the last lines of the build log, or why the app does not start.",
+			Description: "Shows the deployment status of a Launchd app: building, deployed or deployment failed. When the deployment failed, it shows the reason: the last lines of the build log, or why the app does not start. After the first health check, it also shows if the app answers now, and the reason when the app does not answer.",
 		},
 		func(ctx context.Context, req *mcp.CallToolRequest, args statusArgs) (*mcp.CallToolResult, any, error) {
 			return mcpStatus(cli, args)
@@ -146,7 +146,7 @@ func mcpDeploy(cli *CLI, args deployArgs) (*mcp.CallToolResult, any, error) {
 	if text != "" {
 		text += "\n"
 	}
-	text += "The build started. Call status with the app name " + name + " to see when it is live."
+	text += "The build started. Call status with the app name " + name + " to see when it is deployed."
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}, nil, nil
 }
 
@@ -165,12 +165,23 @@ func mcpStatus(cli *CLI, args statusArgs) (*mcp.CallToolResult, any, error) {
 		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}}, IsError: true}, nil, nil
 	}
 
-	text := fmt.Sprintf("App %s: %s.", args.Name, status.Status)
-	if status.Status == "live" {
-		text = fmt.Sprintf("App %s: live at https://%s.", args.Name, status.Host)
+	text := fmt.Sprintf("App %s: %s.", args.Name, status.Deployment.Status)
+	switch status.Deployment.Status {
+	case "succeeded":
+		text = fmt.Sprintf("App %s: deployed at https://%s.", args.Name, status.Host)
+	case "failed":
+		text = fmt.Sprintf("App %s: deployment failed.", args.Name)
+		if status.Deployment.LogTail != "" {
+			text += "\n" + status.Deployment.LogTail
+		}
+	case "":
+		text = fmt.Sprintf("App %s: Launchd has no deployment of this app.", args.Name)
 	}
-	if status.Status == "failed" && status.LogTail != "" {
-		text += "\n" + status.LogTail
+	switch status.Health.Status {
+	case "up":
+		text += "\nThe app answers now."
+	case "down":
+		text += "\nThe app does not answer now. The reason:\n" + status.Health.Reason
 	}
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}, nil, nil
 }

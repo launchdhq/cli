@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"io"
 	"maps"
 	"net/http"
@@ -29,6 +30,7 @@ type fakeAPI struct {
 	taken            map[string]bool
 	statuses         []string
 	logTail          string
+	health           map[string]any
 	secrets          map[string]string
 	onSecrets        func()
 	tokenDeleted     bool
@@ -46,7 +48,7 @@ type fakeAPI struct {
 }
 
 func newFakeAPI(t *testing.T) *fakeAPI {
-	f := &fakeAPI{t: t, taken: map[string]bool{}, statuses: []string{"deploying", "live"}, callbacks: make(chan *http.Response, 1)}
+	f := &fakeAPI{t: t, taken: map[string]bool{}, statuses: []string{"building", "succeeded"}, callbacks: make(chan *http.Response, 1)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/cli/token", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
@@ -120,8 +122,14 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 		case "503":
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return
+		case "no deployment":
+			json.NewEncoder(w).Encode(map[string]any{"deployment": nil, "health": nil})
+			return
 		}
-		json.NewEncoder(w).Encode(map[string]string{"status": status, "owner": "tally", "log_tail": f.logTail})
+		json.NewEncoder(w).Encode(map[string]any{
+			"deployment": map[string]any{"status": status, "commit": strings.Repeat("a", 40), "log_tail": f.logTail},
+			"health":     f.health,
+		})
 	}))
 	mux.HandleFunc("GET /api/apps/{name}/logs", authed(func(w http.ResponseWriter, r *http.Request) {
 		if r.PathValue("name") != "crm" {
@@ -644,7 +652,7 @@ func TestSecondDeployReusesRemoteAndSendsSecretsBeforePush(t *testing.T) {
 	firstPush := run(t, bare, "rev-parse", "main")
 	writeFiles(t, env.appDir, map[string]string{"app.rb": "puts 2", ".env": "STRIPE_KEY=x"})
 	env.api.taken["crm"] = true
-	env.api.statuses = []string{"live", "deploying", "live"}
+	env.api.statuses = []string{"succeeded", "building", "succeeded"}
 	var atSecrets string
 	env.api.onSecrets = func() { atSecrets = run(t, bare, "rev-parse", "main") }
 
@@ -658,7 +666,7 @@ func TestSecondDeployReusesRemoteAndSendsSecretsBeforePush(t *testing.T) {
 	if run(t, bare, "rev-parse", "main") == firstPush {
 		t.Error("the second deploy pushed nothing")
 	}
-	if env.api.statuses[0] != "live" || len(env.api.statuses) != 1 {
+	if env.api.statuses[0] != "succeeded" || len(env.api.statuses) != 1 {
 		t.Errorf("the deploy ended before the new build: %v", env.api.statuses)
 	}
 }
@@ -669,7 +677,7 @@ func TestDeployAfterAFailedFirstPushSendsSecretsAfterTheBuild(t *testing.T) {
 	run(t, env.appDir, "init", "-q", "-b", "main")
 	run(t, env.appDir, "remote", "add", "launchd", env.cli.Git+"/tally/crm.git")
 	env.api.taken["crm"] = true
-	env.api.statuses = []string{"missing", "deploying", "live"}
+	env.api.statuses = []string{"missing", "building", "succeeded"}
 
 	if err := env.cli.Deploy("", true); err != nil {
 		t.Fatalf("%v\n%s", err, env.out)
@@ -760,39 +768,22 @@ func TestDeployMakesTheFolderNameAValidAppName(t *testing.T) {
 	}
 }
 
-func TestDeployPrintsDeployFailedWithTheReason(t *testing.T) {
-	env := newDeployEnv(t, "crm")
-	env.api.statuses = []string{"deploying", "failed"}
-	env.api.logTail = "The app does not start."
-	writeFiles(t, env.appDir, map[string]string{"app.rb": "puts 1"})
-
-	err := env.cli.Deploy("", false)
-
-	if err == nil || !strings.Contains(env.out.String(), "Deploy failed") || strings.Contains(env.out.String(), "Build failed") ||
-		!strings.Contains(env.out.String(), "The app does not start.") {
-		t.Fatalf("got %v\n%s", err, env.out)
-	}
-	if len(env.browsers) != 0 {
-		t.Errorf("opened %v", env.browsers)
-	}
-}
-
 func TestDeployKeepsWaitingWhileLaunchdRestarts(t *testing.T) {
 	env := newDeployEnv(t, "crm")
-	env.api.statuses = []string{"502", "503", "deploying", "live"}
+	env.api.statuses = []string{"502", "503", "building", "succeeded"}
 	writeFiles(t, env.appDir, map[string]string{"app.rb": "puts 1"})
 
 	if err := env.cli.Deploy("", true); err != nil {
 		t.Fatalf("%v\n%s", err, env.out)
 	}
-	if !strings.Contains(env.out.String(), "Your app is live at") {
-		t.Errorf("output does not say the app is live:\n%s", env.out)
+	if !strings.Contains(env.out.String(), "Your app is deployed at") {
+		t.Errorf("output does not say the app is deployed:\n%s", env.out)
 	}
 }
 
-func TestDeployOpensTheLiveAppAndPrintsTheAppPage(t *testing.T) {
+func TestDeployOpensTheDeployedAppAndPrintsTheAppPage(t *testing.T) {
 	env := newDeployEnv(t, "crm")
-	env.api.statuses = []string{"missing", "deploying", "live"}
+	env.api.statuses = []string{"missing", "building", "succeeded"}
 	writeFiles(t, env.appDir, map[string]string{"app.rb": "puts 1"})
 
 	if err := env.cli.Deploy("", false); err != nil {
@@ -804,6 +795,54 @@ func TestDeployOpensTheLiveAppAndPrintsTheAppPage(t *testing.T) {
 	}
 	if !strings.Contains(env.out.String(), "Invite people on the app page: https://launchd.eu/apps/crm") {
 		t.Errorf("output does not name the app page:\n%s", env.out)
+	}
+}
+
+func TestDeployPrintsDeploymentFailedWithTheReason(t *testing.T) {
+	env := newDeployEnv(t, "crm")
+	env.api.statuses = []string{"building", "failed"}
+	env.api.logTail = "The app does not start."
+	writeFiles(t, env.appDir, map[string]string{"app.rb": "puts 1"})
+
+	err := env.cli.Deploy("", false)
+
+	if !errors.Is(err, errBuildFailed) || !strings.Contains(env.out.String(), "Deployment failed. The reason:\nThe app does not start.\n") {
+		t.Fatalf("got %v\n%s", err, env.out)
+	}
+	if len(env.browsers) != 0 {
+		t.Errorf("opened %v", env.browsers)
+	}
+}
+
+func TestDeployWaitsForTheNewDeploymentAfterTheOldOne(t *testing.T) {
+	env := newDeployEnv(t, "crm")
+	env.api.statuses = []string{"failed", "building", "succeeded"}
+	writeFiles(t, env.appDir, map[string]string{"app.rb": "puts 1"})
+
+	if err := env.cli.Deploy("", true); err != nil {
+		t.Fatalf("%v\n%s", err, env.out)
+	}
+
+	if !slices.Equal(env.api.statuses, []string{"succeeded"}) {
+		t.Errorf("the deploy ended before the new deployment: %v", env.api.statuses)
+	}
+	if !strings.Contains(env.out.String(), "Your app is deployed at https://crm-tally.apps.golaunchd.eu\n") {
+		t.Errorf("output does not say the app is deployed:\n%s", env.out)
+	}
+}
+
+func TestDeployWaitsWhileTheAppHasNoDeployment(t *testing.T) {
+	env := newDeployEnv(t, "crm")
+	env.api.statuses = []string{"no deployment", "succeeded", "failed"}
+	env.cli.DeployWait = time.Second
+	writeFiles(t, env.appDir, map[string]string{"app.rb": "puts 1"})
+
+	if err := env.cli.Deploy("", true); err != nil {
+		t.Fatalf("%v\n%s", err, env.out)
+	}
+
+	if !strings.Contains(env.out.String(), "Your app is deployed at https://crm-tally.apps.golaunchd.eu\n") {
+		t.Errorf("output does not say the app is deployed:\n%s", env.out)
 	}
 }
 
