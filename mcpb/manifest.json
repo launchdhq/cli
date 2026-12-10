@@ -40,7 +40,7 @@
     },
     {
       "name": "status",
-      "description": "Shows the deployment status of a Launchd app: building, deployed or deployment failed. When the deployment failed, it shows the reason."
+      "description": "Shows the deployment status of a Launchd app: building, deployed or deployment failed. When the deployment failed, it shows the reason. After the first health check, it also shows if the app answers now."
     },
     {
       "name": "logs",

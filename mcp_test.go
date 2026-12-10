@@ -75,7 +75,7 @@ func TestMCPListsDeployAndStatus(t *testing.T) {
 	if byName["deploy"] != wantDeploy {
 		t.Errorf("deploy description: %q", byName["deploy"])
 	}
-	wantStatus := "Shows the deployment status of a Launchd app: building, deployed or deployment failed. When the deployment failed, it shows the reason: the last lines of the build log, or why the app does not start."
+	wantStatus := "Shows the deployment status of a Launchd app: building, deployed or deployment failed. When the deployment failed, it shows the reason: the last lines of the build log, or why the app does not start. After the first health check, it also shows if the app answers now, and the reason when the app does not answer."
 	if byName["status"] != wantStatus {
 		t.Errorf("status description: %q", byName["status"])
 	}
@@ -225,6 +225,39 @@ func TestMCPStatusGivesTheDeploymentStatus(t *testing.T) {
 			env := newDeployEnv(t)
 			env.api.statuses = []string{test.status}
 			env.api.logTail = "Gem::MissingSpecError: rails"
+			sess, cleanup := newMCPEnv(t, env.cli)
+			defer cleanup()
+
+			result, err := sess.CallTool(context.Background(), &mcp.CallToolParams{
+				Name:      "status",
+				Arguments: map[string]any{"name": "my-app"},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if text := mcpText(result); text != test.want {
+				t.Errorf("got %q", text)
+			}
+		})
+	}
+}
+
+func TestMCPStatusGivesTheHealthStatus(t *testing.T) {
+	for _, test := range []struct {
+		name   string
+		health map[string]any
+		want   string
+	}{
+		{"up", map[string]any{"status": "up", "reason": nil}, "App my-app: deployed at https://my-app-tally.apps.golaunchd.eu.\nThe app answers now."},
+		{"down", map[string]any{"status": "down", "reason": "The address https://my-app-tally.apps.golaunchd.eu/ gave 503."},
+			"App my-app: deployed at https://my-app-tally.apps.golaunchd.eu.\nThe app does not answer now. The reason:\nThe address https://my-app-tally.apps.golaunchd.eu/ gave 503."},
+		{"not checked", nil, "App my-app: deployed at https://my-app-tally.apps.golaunchd.eu."},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			env := newDeployEnv(t)
+			env.api.statuses = []string{"succeeded"}
+			env.api.health = test.health
 			sess, cleanup := newMCPEnv(t, env.cli)
 			defer cleanup()
 

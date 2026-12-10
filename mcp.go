@@ -111,7 +111,7 @@ func registerMCPTools(server *mcp.Server, cli *CLI) {
 	mcp.AddTool(server,
 		&mcp.Tool{
 			Name:        "status",
-			Description: "Shows the deployment status of a Launchd app: building, deployed or deployment failed. When the deployment failed, it shows the reason: the last lines of the build log, or why the app does not start.",
+			Description: "Shows the deployment status of a Launchd app: building, deployed or deployment failed. When the deployment failed, it shows the reason: the last lines of the build log, or why the app does not start. After the first health check, it also shows if the app answers now, and the reason when the app does not answer.",
 		},
 		func(ctx context.Context, req *mcp.CallToolRequest, args statusArgs) (*mcp.CallToolResult, any, error) {
 			return mcpStatus(cli, args)
@@ -176,6 +176,12 @@ func mcpStatus(cli *CLI, args statusArgs) (*mcp.CallToolResult, any, error) {
 		}
 	case "":
 		text = fmt.Sprintf("App %s: Launchd has no deployment of this app.", args.Name)
+	}
+	switch status.Health.Status {
+	case "up":
+		text += "\nThe app answers now."
+	case "down":
+		text += "\nThe app does not answer now. The reason:\n" + status.Health.Reason
 	}
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}, nil, nil
 }

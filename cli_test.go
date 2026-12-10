@@ -30,6 +30,7 @@ type fakeAPI struct {
 	taken            map[string]bool
 	statuses         []string
 	logTail          string
+	health           map[string]any
 	secrets          map[string]string
 	onSecrets        func()
 	tokenDeleted     bool
@@ -127,7 +128,7 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 		}
 		json.NewEncoder(w).Encode(map[string]any{
 			"deployment": map[string]any{"status": status, "commit": strings.Repeat("a", 40), "log_tail": f.logTail},
-			"health":     nil,
+			"health":     f.health,
 		})
 	}))
 	mux.HandleFunc("GET /api/apps/{name}/logs", authed(func(w http.ResponseWriter, r *http.Request) {

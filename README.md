@@ -31,7 +31,7 @@ Add the label `major`, `minor` or `patch` to a PR. Its merge makes the release.
   5. It pushes to `main`, waits for the newest deployment to finish, and prints the app address or "Deployment failed" with the reason: the last lines of the build log, or why the app does not start. When the app is deployed, it opens the app address, and prints the app page `https://hub.launchd.eu/apps/<app name>` for invitations.
 - `golaunchd mcp` runs an MCP server over stdio for AI tools. It sends `ai-instructions.md` as its MCP instructions, or the `llms.txt` line when the file does not exist. It has five tools:
   - `deploy` takes a zip from Downloads, or a full path, and pushes it. When the app name is taken, it asks before a replace.
-  - `status` shows the deployment status of an app: building, deployed or deployment failed.
+  - `status` shows the deployment status of an app: building, deployed or deployment failed. After the first health check, it also shows if the app answers now, with the reason when it does not.
   - `logs` gives the same text as `golaunchd logs`.
   - `check_app` takes the file paths of an app and the content of `package.json`, and gives the problems that `hub` finds. It deploys nothing.
   - `ask_launchd` takes one question about the Launchd rules, and gives at most 3 short answers from `hub` (`GET /api/answers?q=`). It needs no login.

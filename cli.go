@@ -90,6 +90,10 @@ type appStatus struct {
 		Status  string `json:"status"`
 		LogTail string `json:"log_tail"`
 	} `json:"deployment"`
+	Health struct {
+		Status string `json:"status"`
+		Reason string `json:"reason"`
+	} `json:"health"`
 	Host string `json:"-"`
 }
 
