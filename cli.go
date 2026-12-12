@@ -45,7 +45,7 @@ If you can run commands on the builder's computer, use these commands:
 
 ` + "`golaunchd deploy`" + ` sends the values in ` + "`.env`" + ` as secrets, and never pushes the ` + "`.env`" + ` file.
 When the deployment fails, it prints "Deployment failed" and the reason: the last lines of the build log, or why the app does not start.
-Invites and secrets are on https://hub.launchd.eu/apps.
+Invites and secrets are on ` + hubURL + `/apps.
 Keep SQLite files and uploaded files in the folder in ` + "`$DATA_DIR`" + `. Files in other folders are lost on each deploy.
 If the Dockerfile sets a non-root USER, the Dockerfile must create /data and give it to that user.
 `
@@ -57,7 +57,7 @@ description: Use when the user wants to build, plan, change or install a web app
 
 `
 
-const textsFallback = "Before you plan or change an app, read https://hub.launchd.eu/llms.txt.\n"
+const textsFallback = "Before you plan or change an app, read " + hubURL + "/llms.txt.\n"
 
 var (
 	errLoggedOut   = errors.New("You are not logged in, or your login ended. Run golaunchd login.")

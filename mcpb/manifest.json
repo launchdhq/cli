@@ -8,12 +8,12 @@
   "author": {
     "name": "Launchd",
     "email": "info@launchd.eu",
-    "url": "https://launchd.eu"
+    "url": "https://golaunchd.tech"
   },
-  "homepage": "https://launchd.eu",
+  "homepage": "https://golaunchd.tech",
   "documentation": "https://github.com/launchdhq/cli#readme",
   "support": "mailto:info@launchd.eu",
-  "privacy_policies": ["https://launchd.eu/privacy"],
+  "privacy_policies": ["https://golaunchd.tech/privacy"],
   "keywords": ["deploy", "hosting", "apps", "launchd"],
   "repository": {
     "type": "git",

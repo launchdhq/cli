@@ -460,7 +460,7 @@ func TestLoginWritesTheSkillWhenTheTextsFail(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	body := aiInstructions + "\nBefore you plan or change an app, read https://hub.launchd.eu/llms.txt.\n"
+	body := aiInstructions + "\n" + textsFallback
 	if skill, _ := os.ReadFile(filepath.Join(claudeDir, "skills", "launchd", "SKILL.md")); string(skill) != skillFrontMatter+body {
 		t.Errorf("skill file holds %q", skill)
 	}
@@ -854,6 +854,15 @@ func TestAIInstructionsNameTheDataFolder(t *testing.T) {
 		if !strings.Contains(aiInstructions, line) {
 			t.Errorf("aiInstructions does not contain %q", line)
 		}
+	}
+}
+
+func TestTheTextsLinkToTheHubOnGolaunchdTech(t *testing.T) {
+	if !strings.Contains(aiInstructions, "Invites and secrets are on https://hub.golaunchd.tech/apps.") {
+		t.Errorf("aiInstructions does not link to the hub on golaunchd.tech: %q", aiInstructions)
+	}
+	if textsFallback != "Before you plan or change an app, read https://hub.golaunchd.tech/llms.txt.\n" {
+		t.Errorf("textsFallback = %q", textsFallback)
 	}
 }
 

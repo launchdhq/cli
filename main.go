@@ -11,6 +11,12 @@ import (
 	"time"
 )
 
+const (
+	authURL = "https://auth.golaunchd.tech"
+	gitURL  = "https://git.launchd.eu"
+	hubURL  = "https://hub.golaunchd.tech"
+)
+
 const usage = `Usage:
   golaunchd login                                     Log in to Launchd in the browser.
   golaunchd logout                                    Log this computer out.
@@ -46,7 +52,7 @@ func main() {
 	downloads := filepath.Join(home, "Downloads")
 
 	cli := &CLI{
-		API: "https://auth.launchd.eu", Git: "https://git.launchd.eu", Public: "https://hub.launchd.eu",
+		API: authURL, Git: gitURL, Public: hubURL,
 		ConfigDir: filepath.Join(configDir, "launchd"), ClaudeDir: claudeDir, Dir: dir, Downloads: downloads,
 		In: os.Stdin, Out: os.Stdout, Interactive: err == nil && stdin.Mode()&os.ModeCharDevice != 0,
 		OpenBrowser: openBrowser, PollInterval: 3 * time.Second, DeployWait: time.Minute,
