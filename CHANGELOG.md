@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-12
+### Changed
+- The install message is "Next step, run: golaunchd login", and "Next step, open a new terminal and run: golaunchd login".
+- Same change in `install.sh` and `install.ps1`.
+- Changed test: `test/install_test.sh` checked the old text "Next step: run golaunchd login". It now checks the new text.
+
 ## [0.6.0] - 2026-12-12
 ### Changed
 - Sign in on `auth.golaunchd.tech`, and link to `hub.golaunchd.tech` in the AI texts.
@@ -142,7 +148,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Release from a labelled PR with pr-to-release
 
-[Unreleased]: https://github.com/launchdhq/cli/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/launchdhq/cli/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/launchdhq/cli/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/launchdhq/cli/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/launchdhq/cli/compare/v0.4.4...v0.5.0
 [0.4.4]: https://github.com/launchdhq/cli/compare/v0.4.3...v0.4.4
