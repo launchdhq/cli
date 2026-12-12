@@ -31,7 +31,7 @@ mkdir -p "$home" "$link_dir"
 output=$(install "$home" "$link_dir:$base_path" "$link_dir") || fail "link: install.sh failed: $output"
 env -u ZDOTDIR HOME="$home" PATH="$link_dir:$base_path" "$check_shell" -c 'command -v golaunchd' >/dev/null \
   || fail "link: $check_shell -c does not find golaunchd"
-case $output in *"golaunchd is installed. Next step: run golaunchd login"*) ;; *) fail "link: no success line: $output" ;; esac
+case $output in *"golaunchd is installed. Next step, run: golaunchd login"*) ;; *) fail "link: the command is not after the colon: $output" ;; esac
 echo "ok: link folder"
 
 home="$tmp/fallback/home"
