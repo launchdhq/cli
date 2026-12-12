@@ -51,7 +51,7 @@ func TestMCPSendsTheLlmsLineWithoutAnInstructionsFile(t *testing.T) {
 	sess, cleanup := newMCPEnv(t, env.cli)
 	defer cleanup()
 
-	if instructions := sess.InitializeResult().Instructions; instructions != "Before you plan or change an app, read https://hub.launchd.eu/llms.txt.\n" {
+	if instructions := sess.InitializeResult().Instructions; instructions != textsFallback {
 		t.Errorf("instructions: %q", instructions)
 	}
 }
