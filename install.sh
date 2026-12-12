@@ -37,7 +37,7 @@ fi
 
 if command -v zsh >/dev/null; then check_shell="zsh"; else check_shell="sh"; fi
 if "$check_shell" -c 'command -v golaunchd' >/dev/null 2>&1; then
-  echo "golaunchd is installed. Next step: run golaunchd login"
+  echo "golaunchd is installed. Next step, run: golaunchd login"
 else
-  echo "golaunchd is installed. Next step: open a new terminal and run golaunchd login"
+  echo "golaunchd is installed. Next step, open a new terminal and run: golaunchd login"
 fi
