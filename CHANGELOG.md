@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-12
+### Changed
+- Sign in on `auth.golaunchd.tech`, and link to `hub.golaunchd.tech` in the AI texts.
+- `authURL`, `gitURL` and `hubURL` in `main.go` hold the hosts. `git.launchd.eu` stays.
+- The MCP bundle points to `golaunchd.tech` and `golaunchd.tech/privacy`.
+- Changed tests: two tests held the old `hub.launchd.eu` link. They now compare with `textsFallback`.
+
 ## [0.5.0] - 2026-12-10
 ### Added
 - Weekly Dependabot updates for Go modules: group `go` for minor and patch, group `go-major` for major.
@@ -135,7 +142,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Release from a labelled PR with pr-to-release
 
-[Unreleased]: https://github.com/launchdhq/cli/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/launchdhq/cli/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/launchdhq/cli/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/launchdhq/cli/compare/v0.4.4...v0.5.0
 [0.4.4]: https://github.com/launchdhq/cli/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/launchdhq/cli/compare/v0.4.2...v0.4.3
