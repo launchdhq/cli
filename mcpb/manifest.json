@@ -7,12 +7,12 @@
   "long_description": "Launchd puts the apps that you make with AI on the internet. Tell Claude: put my app on Launchd. Claude sends the zip from Downloads to Launchd, and Launchd builds and runs the app on its servers in the EU. Nothing builds or runs on your computer. The first time, your browser opens so that you can sign in. Before Claude replaces a live app, it asks you. Only the people that you invite can open your apps.",
   "author": {
     "name": "Launchd",
-    "email": "info@launchd.eu",
+    "email": "info@golaunchd.tech",
     "url": "https://golaunchd.tech"
   },
   "homepage": "https://golaunchd.tech",
   "documentation": "https://github.com/launchdhq/cli#readme",
-  "support": "mailto:info@launchd.eu",
+  "support": "mailto:info@golaunchd.tech",
   "privacy_policies": ["https://golaunchd.tech/privacy"],
   "keywords": ["deploy", "hosting", "apps", "launchd"],
   "repository": {

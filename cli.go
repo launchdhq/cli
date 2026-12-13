@@ -29,7 +29,8 @@ const (
 	deployTimeout = 20 * time.Minute
 )
 
-const aiInstructions = `# Launchd
+func aiInstructions(hubURL string) string {
+	return `# Launchd
 
 Launchd puts a web app live at its own address. Only the people that the builder invites can open it.
 If you can run commands on the builder's computer, use these commands:
@@ -49,6 +50,7 @@ Invites and secrets are on ` + hubURL + `/apps.
 Keep SQLite files and uploaded files in the folder in ` + "`$DATA_DIR`" + `. Files in other folders are lost on each deploy.
 If the Dockerfile sets a non-root USER, the Dockerfile must create /data and give it to that user.
 `
+}
 
 const skillFrontMatter = `---
 name: launchd
@@ -57,7 +59,9 @@ description: Use when the user wants to build, plan, change or install a web app
 
 `
 
-const textsFallback = "Before you plan or change an app, read " + hubURL + "/llms.txt.\n"
+func textsFallback(hubURL string) string {
+	return "Before you plan or change an app, read " + hubURL + "/llms.txt.\n"
+}
 
 var (
 	errLoggedOut   = errors.New("You are not logged in, or your login ended. Run golaunchd login.")
@@ -68,12 +72,13 @@ var (
 )
 
 type CLI struct {
-	API, Git, Public, ConfigDir, ClaudeDir, Dir, Downloads, Database string
-	In                                                               io.Reader
-	Out                                                              io.Writer
-	Interactive                                                      bool
-	OpenBrowser                                                      func(string) error
-	PollInterval, DeployWait                                         time.Duration
+	Site, API, Git, Public, GitEmailDomain         string
+	ConfigDir, ClaudeDir, Dir, Downloads, Database string
+	In                                             io.Reader
+	Out                                            io.Writer
+	Interactive                                    bool
+	OpenBrowser                                    func(string) error
+	PollInterval, DeployWait                       time.Duration
 }
 
 type loginAnswer struct {
@@ -153,7 +158,7 @@ func (c *CLI) Login() error {
 	if err := c.saveConfig(config{Username: tokens.Username, Token: tokens.LaunchdToken}); err != nil {
 		return err
 	}
-	body := aiInstructions + "\n" + c.downloadTexts()
+	body := aiInstructions(c.Public) + "\n" + c.downloadTexts()
 	instructions := filepath.Join(c.ConfigDir, "ai-instructions.md")
 	if err := os.WriteFile(instructions, []byte(body), 0o644); err != nil {
 		return err
@@ -174,12 +179,12 @@ func (c *CLI) Login() error {
 func (c *CLI) downloadTexts() string {
 	response, err := httpClient.Get(c.Public + "/ai/build-your-app.txt")
 	if err != nil {
-		return textsFallback
+		return textsFallback(c.Public)
 	}
 	defer response.Body.Close()
 	texts, err := io.ReadAll(response.Body)
 	if err != nil || response.StatusCode != http.StatusOK {
-		return textsFallback
+		return textsFallback(c.Public)
 	}
 	return string(texts)
 }
@@ -406,7 +411,7 @@ func (c *CLI) commit(username string) error {
 	}
 	args := []string{"commit", "-q", "--allow-empty", "-m", "Deploy with Launchd"}
 	if _, err := c.git("var", "GIT_AUTHOR_IDENT"); err != nil {
-		args = append([]string{"-c", "user.name=" + username, "-c", "user.email=" + username + "@users.noreply.launchd.eu"}, args...)
+		args = append([]string{"-c", "user.name=" + username, "-c", "user.email=" + username + "@" + c.GitEmailDomain}, args...)
 	}
 	_, err := c.git(args...)
 	return err

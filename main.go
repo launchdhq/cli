@@ -8,14 +8,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"time"
 )
 
-const (
-	authURL = "https://auth.golaunchd.tech"
-	gitURL  = "https://git.launchd.eu"
-	hubURL  = "https://hub.golaunchd.tech"
-)
+const siteURL = "https://site.launchd.eu"
 
 const usage = `Usage:
   golaunchd login                                     Log in to Launchd in the browser.
@@ -52,8 +49,7 @@ func main() {
 	downloads := filepath.Join(home, "Downloads")
 
 	cli := &CLI{
-		API: authURL, Git: gitURL, Public: hubURL,
-		ConfigDir: filepath.Join(configDir, "launchd"), ClaudeDir: claudeDir, Dir: dir, Downloads: downloads,
+		Site: siteURL, ConfigDir: filepath.Join(configDir, "launchd"), ClaudeDir: claudeDir, Dir: dir, Downloads: downloads,
 		In: os.Stdin, Out: os.Stdout, Interactive: err == nil && stdin.Mode()&os.ModeCharDevice != 0,
 		OpenBrowser: openBrowser, PollInterval: 3 * time.Second, DeployWait: time.Minute,
 	}
@@ -67,6 +63,11 @@ func main() {
 
 func execute(cli *CLI, args []string) error {
 	if len(args) > 0 {
+		if cli.Site != "" && slices.Contains([]string{"login", "logout", "deploy", "check", "logs", "mcp"}, args[0]) {
+			if err := cli.loadHosts(); err != nil {
+				return err
+			}
+		}
 		switch args[0] {
 		case "login":
 			return cli.Login()

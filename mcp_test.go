@@ -51,7 +51,7 @@ func TestMCPSendsTheLlmsLineWithoutAnInstructionsFile(t *testing.T) {
 	sess, cleanup := newMCPEnv(t, env.cli)
 	defer cleanup()
 
-	if instructions := sess.InitializeResult().Instructions; instructions != textsFallback {
+	if instructions := sess.InitializeResult().Instructions; instructions != textsFallback(env.cli.Public) {
 		t.Errorf("instructions: %q", instructions)
 	}
 }

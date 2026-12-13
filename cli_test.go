@@ -239,7 +239,7 @@ func newDeployEnv(t *testing.T, bareRepos ...string) *deployEnv {
 		run(t, env.gitRoot, "init", "-q", "--bare", "tally/"+name+".git")
 	}
 	env.cli = &CLI{
-		API: env.api.srv.URL, Git: "file://" + env.gitRoot, Public: "https://launchd.eu",
+		API: env.api.srv.URL, Git: "file://" + env.gitRoot, Public: "https://launchd.eu", GitEmailDomain: "users.noreply.launchd.eu",
 		ConfigDir: t.TempDir(), Dir: env.appDir, In: strings.NewReader(""), Out: env.out,
 		PollInterval: time.Millisecond, DeployWait: time.Minute,
 		OpenBrowser: func(address string) error { env.browsers = append(env.browsers, address); return nil },
@@ -406,7 +406,7 @@ func TestLoginUpdatesAnExistingSkill(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if content, _ := os.ReadFile(filepath.Join(claudeDir, "skills", "launchd", "SKILL.md")); string(content) != skillFrontMatter+aiInstructions+"\n"+api.texts {
+	if content, _ := os.ReadFile(filepath.Join(claudeDir, "skills", "launchd", "SKILL.md")); string(content) != skillFrontMatter+aiInstructions(api.srv.URL)+"\n"+api.texts {
 		t.Errorf("skill file holds %q", content)
 	}
 }
@@ -439,7 +439,7 @@ func TestLoginWritesTheTextsIntoTheSkill(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	body := aiInstructions + "\n" + api.texts
+	body := aiInstructions(api.srv.URL) + "\n" + api.texts
 	skill, _ := os.ReadFile(filepath.Join(claudeDir, "skills", "launchd", "SKILL.md"))
 	if want := "---\nname: launchd\ndescription: Use when the user wants to build, plan, change or install a web app, or put it on Launchd.\n---\n\n" + body; string(skill) != want {
 		t.Errorf("skill file holds %q, want %q", skill, want)
@@ -460,7 +460,7 @@ func TestLoginWritesTheSkillWhenTheTextsFail(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	body := aiInstructions + "\n" + textsFallback
+	body := aiInstructions(api.srv.URL) + "\n" + textsFallback(api.srv.URL)
 	if skill, _ := os.ReadFile(filepath.Join(claudeDir, "skills", "launchd", "SKILL.md")); string(skill) != skillFrontMatter+body {
 		t.Errorf("skill file holds %q", skill)
 	}
@@ -528,7 +528,7 @@ func TestLoginUsesTheHyphenLoggedInPath(t *testing.T) {
 
 func TestTextsNameTheGolaunchdCommand(t *testing.T) {
 	oldName := regexp.MustCompile(`(^|[^o])launchd (login|logout|deploy)`)
-	for _, text := range []string{usage, aiInstructions, errLoggedOut.Error()} {
+	for _, text := range []string{usage, aiInstructions("https://hub.example.com"), errLoggedOut.Error()} {
 		if oldName.MatchString(text) || !strings.Contains(text, "golaunchd ") {
 			t.Errorf("text does not name golaunchd: %q", text)
 		}
@@ -851,27 +851,19 @@ func TestAIInstructionsNameTheDataFolder(t *testing.T) {
 		"Keep SQLite files and uploaded files in the folder in `$DATA_DIR`. Files in other folders are lost on each deploy.",
 		"If the Dockerfile sets a non-root USER, the Dockerfile must create /data and give it to that user.",
 	} {
-		if !strings.Contains(aiInstructions, line) {
+		if !strings.Contains(aiInstructions("https://hub.example.com"), line) {
 			t.Errorf("aiInstructions does not contain %q", line)
 		}
 	}
 }
 
-func TestTheTextsLinkToTheHubOnGolaunchdTech(t *testing.T) {
-	if !strings.Contains(aiInstructions, "Invites and secrets are on https://hub.golaunchd.tech/apps.") {
-		t.Errorf("aiInstructions does not link to the hub on golaunchd.tech: %q", aiInstructions)
-	}
-	if textsFallback != "Before you plan or change an app, read https://hub.golaunchd.tech/llms.txt.\n" {
-		t.Errorf("textsFallback = %q", textsFallback)
-	}
-}
-
 func TestAIInstructionsRunTheCommandsOnlyOnTheBuildersComputer(t *testing.T) {
-	if !strings.Contains(aiInstructions, "If you can run commands on the builder's computer, use these commands:") {
-		t.Errorf("aiInstructions does not limit the commands to the builder's computer: %q", aiInstructions)
+	instructions := aiInstructions("https://hub.example.com")
+	if !strings.Contains(instructions, "If you can run commands on the builder's computer, use these commands:") {
+		t.Errorf("aiInstructions does not limit the commands to the builder's computer: %q", instructions)
 	}
-	if strings.Contains(aiInstructions, "in a terminal") {
-		t.Errorf("aiInstructions sends the reader to a terminal: %q", aiInstructions)
+	if strings.Contains(instructions, "in a terminal") {
+		t.Errorf("aiInstructions sends the reader to a terminal: %q", instructions)
 	}
 }
 
