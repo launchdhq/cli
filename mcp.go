@@ -40,7 +40,7 @@ func runMCPServer(cli *CLI) error {
 func newMCPServer(cli *CLI) *mcp.Server {
 	instructions, err := os.ReadFile(filepath.Join(cli.ConfigDir, "ai-instructions.md"))
 	if err != nil {
-		instructions = []byte(textsFallback)
+		instructions = []byte(textsFallback(cli.Public))
 	}
 	server := mcp.NewServer(&mcp.Implementation{Name: "golaunchd"}, &mcp.ServerOptions{Instructions: string(instructions)})
 	registerMCPTools(server, cli)
@@ -204,7 +204,7 @@ func mcpLogs(cli *CLI, args statusArgs) (*mcp.CallToolResult, any, error) {
 
 func cliForMCP(cli *CLI, out io.Writer) *CLI {
 	return &CLI{
-		API: cli.API, Git: cli.Git, Public: cli.Public,
+		Site: cli.Site, API: cli.API, Git: cli.Git, Public: cli.Public, GitEmailDomain: cli.GitEmailDomain,
 		ConfigDir: cli.ConfigDir, ClaudeDir: cli.ClaudeDir,
 		Dir: cli.Dir, Downloads: cli.Downloads,
 		In: cli.In, Out: out,
