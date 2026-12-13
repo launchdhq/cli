@@ -22,12 +22,15 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/zalando/go-keyring"
 )
 
 const (
 	dotEnvFiles       = ":(glob)**/.env"
 	deployTimeout     = 20 * time.Minute
 	pushTokenVariable = "LAUNCHD_PUSH_TOKEN"
+	keychainService   = "golaunchd"
 )
 
 // The empty helper first drops every configured helper, so that no store or keychain helper saves the push token.
@@ -91,7 +94,7 @@ type loginAnswer struct {
 
 type config struct {
 	Username string `json:"username"`
-	Token    string `json:"token"`
+	Token    string `json:"token,omitempty"`
 }
 
 type appStatus struct {
@@ -212,6 +215,7 @@ func (c *CLI) Logout() error {
 	if err := c.forgetGitToken(cfg.Username); err != nil {
 		return err
 	}
+	keyring.Delete(keychainService, cfg.Username)
 	if err := os.Remove(c.configPath()); err != nil {
 		return err
 	}
@@ -578,6 +582,9 @@ func (c *CLI) saveConfig(cfg config) error {
 	if err := os.MkdirAll(c.ConfigDir, 0o700); err != nil {
 		return err
 	}
+	if keyring.Set(keychainService, cfg.Username, cfg.Token) == nil {
+		cfg.Token = ""
+	}
 	data, err := json.Marshal(cfg)
 	if err != nil {
 		return err
@@ -594,7 +601,11 @@ func (c *CLI) loadConfig() (config, error) {
 	if err != nil {
 		return cfg, err
 	}
-	return cfg, json.Unmarshal(data, &cfg)
+	if err := json.Unmarshal(data, &cfg); err != nil || cfg.Token != "" {
+		return cfg, err
+	}
+	cfg.Token, err = keyring.Get(keychainService, cfg.Username)
+	return cfg, err
 }
 
 func randomString() string {
