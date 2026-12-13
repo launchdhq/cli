@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"maps"
 	"net/http"
@@ -45,6 +46,8 @@ type fakeAPI struct {
 	checkedPaths     []string
 	checkedFiles     map[string]string
 	asked            string
+	pushTokens       int
+	deletedPushes    []string
 }
 
 func newFakeAPI(t *testing.T) *fakeAPI {
@@ -61,7 +64,7 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		answer := map[string]string{"launchd_token": launchdToken, "forgejo_token": "fg-456", "username": "tally"}
+		answer := map[string]string{"launchd_token": launchdToken, "username": "tally"}
 		if f.email != "" {
 			answer["email"] = f.email
 		}
@@ -78,6 +81,15 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 	}
 	mux.HandleFunc("DELETE /api/v1/cli/token", authed(func(w http.ResponseWriter, r *http.Request) {
 		f.tokenDeleted = true
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	mux.HandleFunc("POST /api/v1/push_tokens", authed(func(w http.ResponseWriter, r *http.Request) {
+		f.pushTokens++
+		w.WriteHeader(http.StatusCreated)
+		json.NewEncoder(w).Encode(map[string]string{"name": fmt.Sprintf("push-%d", f.pushTokens), "token": "pt-secret", "username": "tally"})
+	}))
+	mux.HandleFunc("DELETE /api/v1/push_tokens/{name}", authed(func(w http.ResponseWriter, r *http.Request) {
+		f.deletedPushes = append(f.deletedPushes, r.PathValue("name"))
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	mux.HandleFunc("GET /api/v1/apps/available", authed(func(w http.ResponseWriter, r *http.Request) {
@@ -255,8 +267,8 @@ func (env *deployEnv) pushedFiles(t *testing.T, name string) []string {
 	return strings.Fields(string(out))
 }
 
-func TestLoginSavesTokens(t *testing.T) {
-	home := isolateGit(t)
+func TestLoginSavesTheLaunchdToken(t *testing.T) {
+	isolateGit(t)
 	api := newFakeAPI(t)
 	cli := &CLI{API: api.srv.URL, Git: "https://git.launchd.eu", ConfigDir: t.TempDir(), Out: &bytes.Buffer{}, OpenBrowser: api.openLogin}
 
@@ -264,10 +276,6 @@ func TestLoginSavesTokens(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	credentials, _ := os.ReadFile(filepath.Join(home, ".git-credentials"))
-	if strings.TrimSpace(string(credentials)) != "https://tally:fg-456@git.launchd.eu" {
-		t.Errorf("credential store holds %q", credentials)
-	}
 	info, err := os.Stat(filepath.Join(cli.ConfigDir, "config.json"))
 	if err != nil || info.Mode().Perm() != 0o600 {
 		t.Fatalf("config file: %v, mode %v", err, info.Mode().Perm())
@@ -306,25 +314,6 @@ func TestLoginWithoutAnEmailAddressPrintsTheUsername(t *testing.T) {
 
 	if !strings.Contains(out.String(), "You are logged in as tally.") {
 		t.Errorf("printed %q", out)
-	}
-}
-
-func TestLoginKeepsAnExistingCredentialHelper(t *testing.T) {
-	home := isolateGit(t)
-	store := filepath.Join(home, "other-store")
-	run(t, home, "config", "--global", "credential.helper", "store --file "+store)
-	api := newFakeAPI(t)
-	cli := &CLI{API: api.srv.URL, Git: "https://git.launchd.eu", ConfigDir: t.TempDir(), Out: &bytes.Buffer{}, OpenBrowser: api.openLogin}
-
-	if err := cli.Login(); err != nil {
-		t.Fatal(err)
-	}
-
-	if credentials, _ := os.ReadFile(store); !strings.Contains(string(credentials), "fg-456@git.launchd.eu") {
-		t.Errorf("existing helper got %q", credentials)
-	}
-	if _, err := os.Stat(filepath.Join(home, ".git-credentials")); err == nil {
-		t.Error("login added the store helper next to an existing helper")
 	}
 }
 
@@ -535,13 +524,15 @@ func TestTextsNameTheGolaunchdCommand(t *testing.T) {
 	}
 }
 
-func TestLogoutDeletesBothTokens(t *testing.T) {
+func TestLogoutDeletesTheLaunchdTokenAndAnOldGitToken(t *testing.T) {
 	home := isolateGit(t)
 	api := newFakeAPI(t)
 	cli := &CLI{API: api.srv.URL, Git: "https://git.launchd.eu", ConfigDir: t.TempDir(), Out: &bytes.Buffer{}, OpenBrowser: api.openLogin}
 	if err := cli.Login(); err != nil {
 		t.Fatal(err)
 	}
+	writeFiles(t, home, map[string]string{".git-credentials": "https://tally:fg-456@git.launchd.eu\n"})
+	run(t, home, "config", "--global", "credential.helper", "store")
 
 	if err := cli.Logout(); err != nil {
 		t.Fatal(err)
@@ -555,6 +546,85 @@ func TestLogoutDeletesBothTokens(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(cli.ConfigDir, "config.json")); !os.IsNotExist(err) {
 		t.Errorf("config file still exists: %v", err)
+	}
+}
+
+func TestLoginStoresNoGitToken(t *testing.T) {
+	home := isolateGit(t)
+	api := newFakeAPI(t)
+	cli := &CLI{API: api.srv.URL, Git: "https://git.launchd.eu", ConfigDir: t.TempDir(), Out: &bytes.Buffer{}, OpenBrowser: api.openLogin}
+
+	if err := cli.Login(); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := os.Stat(filepath.Join(home, ".git-credentials")); !os.IsNotExist(err) {
+		t.Errorf("login wrote a Git credential store: %v", err)
+	}
+	if helpers, _ := exec.Command("git", "config", "--global", "--get-regexp", "credential").Output(); len(helpers) != 0 {
+		t.Errorf("login set a credential helper: %q", helpers)
+	}
+}
+
+func TestLoginRemovesAnOldGitToken(t *testing.T) {
+	home := isolateGit(t)
+	store := filepath.Join(home, "store")
+	writeFiles(t, home, map[string]string{"store": "https://tally:fg-456@git.launchd.eu\n"})
+	run(t, home, "config", "--global", "credential.helper", "store --file "+store)
+	api := newFakeAPI(t)
+	cli := &CLI{API: api.srv.URL, Git: "https://git.launchd.eu", ConfigDir: t.TempDir(), Out: &bytes.Buffer{}, OpenBrowser: api.openLogin}
+
+	if err := cli.Login(); err != nil {
+		t.Fatal(err)
+	}
+
+	if credentials, _ := os.ReadFile(store); strings.Contains(string(credentials), "fg-456") {
+		t.Errorf("credential store still holds the old token: %q", credentials)
+	}
+}
+
+func TestPushCredentialGivesThePushTokenAndNoHelperStoresIt(t *testing.T) {
+	home := isolateGit(t)
+	store := filepath.Join(home, "store")
+	run(t, home, "config", "--global", "credential.helper", "store --file "+store)
+	env := []string{pushTokenVariable + "=pt-secret"}
+
+	filled, err := runGitWith(home, "protocol=https\nhost=git.launchd.eu\nusername=tally\n\n", env, slices.Concat(pushCredential, []string{"credential", "fill"})...)
+	if err != nil || !strings.Contains(filled, "password=pt-secret") {
+		t.Fatalf("credential fill: %v, %q", err, filled)
+	}
+	if _, err := runGitWith(home, filled+"\n\n", env, slices.Concat(pushCredential, []string{"credential", "approve"})...); err != nil {
+		t.Fatal(err)
+	}
+
+	if credentials, _ := os.ReadFile(store); len(credentials) != 0 {
+		t.Errorf("a helper stored the push token: %q", credentials)
+	}
+}
+
+func TestDeployPushesWithAPushTokenAndDeletesIt(t *testing.T) {
+	env := newDeployEnv(t, "crm")
+	writeFiles(t, env.appDir, map[string]string{"app.rb": "puts 1"})
+
+	if err := env.cli.Deploy("", true); err != nil {
+		t.Fatalf("%v\n%s", err, env.out)
+	}
+
+	if env.api.pushTokens != 1 || !slices.Equal(env.api.deletedPushes, []string{"push-1"}) {
+		t.Errorf("made %d push tokens, deleted %v", env.api.pushTokens, env.api.deletedPushes)
+	}
+}
+
+func TestDeployDeletesThePushTokenWhenThePushFails(t *testing.T) {
+	env := newDeployEnv(t)
+	writeFiles(t, env.appDir, map[string]string{"app.rb": "puts 1"})
+
+	if err := env.cli.Deploy("", true); err == nil {
+		t.Fatal("the push to a missing repo did not fail")
+	}
+
+	if !slices.Equal(env.api.deletedPushes, []string{"push-1"}) {
+		t.Errorf("deleted %v", env.api.deletedPushes)
 	}
 }
 
