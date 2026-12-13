@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-13
+### Changed
+- `golaunchd` reads the `hub`, `auth` and Git hosts from `site.launchd.eu`, so a move of these hosts needs no CLI update.
+- The Claude bundle gives `info@golaunchd.tech` as its contact address.
+
 ## [0.6.1] - 2026-12-12
 ### Changed
 - The install message is "Next step, run: golaunchd login", and "Next step, open a new terminal and run: golaunchd login".
@@ -148,7 +153,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Release from a labelled PR with pr-to-release
 
-[Unreleased]: https://github.com/launchdhq/cli/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/launchdhq/cli/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/launchdhq/cli/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/launchdhq/cli/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/launchdhq/cli/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/launchdhq/cli/compare/v0.4.4...v0.5.0
