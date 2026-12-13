@@ -149,7 +149,7 @@ func (c *CLI) Login() error {
 		Username     string `json:"username"`
 		Email        string `json:"email"`
 	}
-	if _, err := c.request(http.MethodPost, "/api/cli/token", "", map[string]string{"code": answer.Code, "code_verifier": verifier}, &tokens); err != nil {
+	if _, err := c.request(http.MethodPost, "/api/v1/cli/token", "", map[string]string{"code": answer.Code, "code_verifier": verifier}, &tokens); err != nil {
 		return err
 	}
 	if err := c.storeGitToken(tokens.Username, tokens.ForgejoToken); err != nil {
@@ -203,7 +203,7 @@ func (c *CLI) Logout() error {
 		fmt.Fprintln(c.Out, "You are not logged in.")
 		return nil
 	}
-	if _, err := c.request(http.MethodDelete, "/api/cli/token", cfg.Token, nil, nil); err != nil && !errors.Is(err, errLoggedOut) && !errors.Is(err, errNotFound) {
+	if _, err := c.request(http.MethodDelete, "/api/v1/cli/token", cfg.Token, nil, nil); err != nil && !errors.Is(err, errLoggedOut) && !errors.Is(err, errNotFound) {
 		return err
 	}
 	if _, err := gitOutsideRepo(c.credential(cfg.Username, ""), "credential", "reject"); err != nil {
@@ -255,7 +255,7 @@ func (c *CLI) Deploy(name string, noBrowser bool) error {
 	}
 
 	var rules map[string][]string
-	if _, err := c.request(http.MethodGet, "/api/env-rules", cfg.Token, nil, &rules); err != nil {
+	if _, err := c.request(http.MethodGet, "/api/v1/env-rules", cfg.Token, nil, &rules); err != nil {
 		return err
 	}
 	secrets, err := c.readSecrets(rules)
@@ -330,7 +330,7 @@ func (c *CLI) checkName(token, name string) (string, bool, error) {
 		Host      string `json:"host"`
 		Available bool   `json:"available"`
 	}
-	_, err := c.request(http.MethodGet, "/api/apps/available?name="+url.QueryEscape(name), token, nil, &answer)
+	_, err := c.request(http.MethodGet, "/api/v1/apps/available?name="+url.QueryEscape(name), token, nil, &answer)
 	return answer.Host, answer.Available, err
 }
 
@@ -387,7 +387,7 @@ func (c *CLI) sendSecrets(token, name string, secrets map[string]string) error {
 	var answer struct {
 		Set []string `json:"set"`
 	}
-	if _, err := c.request(http.MethodPut, "/api/apps/"+url.PathEscape(name)+"/secrets", token, map[string]any{"secrets": secrets}, &answer); err != nil {
+	if _, err := c.request(http.MethodPut, "/api/v1/apps/"+url.PathEscape(name)+"/secrets", token, map[string]any{"secrets": secrets}, &answer); err != nil {
 		return err
 	}
 	fmt.Fprintf(c.Out, "Secrets sent from .env: %s\n", strings.Join(answer.Set, ", "))
@@ -422,7 +422,7 @@ func (c *CLI) waitForDeploy(token, name string) (appStatus, error) {
 	sawBuilding := false
 	for time.Since(start) < deployTimeout {
 		var status appStatus
-		code, err := c.request(http.MethodGet, "/api/apps/"+url.PathEscape(name)+"/status", token, nil, &status)
+		code, err := c.request(http.MethodGet, "/api/v1/apps/"+url.PathEscape(name)+"/status", token, nil, &status)
 		switch {
 		case errors.Is(err, errNotFound), code == http.StatusBadGateway, code == http.StatusServiceUnavailable:
 		case err != nil:

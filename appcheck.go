@@ -90,7 +90,7 @@ func (c *CLI) appProblems(paths []string, files map[string]string) (string, erro
 	var answer struct {
 		Problems []appProblem `json:"problems"`
 	}
-	status, err := c.request(http.MethodPost, "/api/app-checks", "", map[string]any{"paths": paths, "files": files}, &answer)
+	status, err := c.request(http.MethodPost, "/api/v1/app-checks", "", map[string]any{"paths": paths, "files": files}, &answer)
 	if status == http.StatusUnprocessableEntity {
 		return "", errors.New("Launchd refused the check. Send 1 to 5,000 paths, and at most 1 MB of files.")
 	}

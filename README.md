@@ -26,7 +26,7 @@ Add the label `major`, `minor` or `patch` to a PR. Its merge makes the release.
 - `golaunchd login` opens the browser on the `auth` host. It stores the Forgejo token in the Git credential store for the Git host, and the `launchd` token in `<user config folder>/launchd/config.json` (mode `600`). It also writes `ai-instructions.md` in that folder: the `golaunchd` commands, then the text from `<hub>/ai/build-your-app.txt`. When `hub` does not answer, the file gets a line that points to `<hub>/llms.txt`, and the login still succeeds. When the user says yes on the login page, or `skills/launchd/SKILL.md` exists in the Claude folder (`$CLAUDE_CONFIG_DIR`, else `~/.claude`), login writes the same text into that Claude skill. When Git has no credential helper, it sets the `store` helper for the Git host only.
 - `golaunchd logout` deletes both tokens.
 - `golaunchd deploy [--name <app name>] [--no-browser]` runs in the app folder:
-  1. It asks `hub` if the app can start (`POST /api/app-checks`). It sends the file names of the top folder, one file name of the `public` folder, and the content of `package.json`. When `hub` finds a problem, the command prints what Launchd found, why the app fails and how to fix it, and it does not push. The `deploy` tool of `golaunchd mcp` does the same check.
+  1. It asks `hub` if the app can start (`POST /api/v1/app-checks`). It sends the file names of the top folder, one file name of the `public` folder, and the content of `package.json`. When `hub` finds a problem, the command prints what Launchd found, why the app fails and how to fix it, and it does not push. The `deploy` tool of `golaunchd mcp` does the same check.
   2. On the first deploy, it checks that the app name is free. The default name is the folder name, in lowercase, with `-` for other characters. It adds the Git remote `launchd` and leaves other remotes alone.
   3. It commits all files that `.gitignore` allows, but never a `.env` file. It stops when an earlier commit holds a `.env` file.
   4. It sends the `.env` values, except the names in `env_rules`, and prints only the names. When `deployer` has no app record before the push, the values arrive after the build started. Run `golaunchd deploy` again to use them.
@@ -36,7 +36,7 @@ Add the label `major`, `minor` or `patch` to a PR. Its merge makes the release.
   - `status` shows the deployment status of an app: building, deployed or deployment failed. After the first health check, it also shows if the app answers now, with the reason when it does not.
   - `logs` gives the same text as `golaunchd logs`.
   - `check_app` takes the file paths of an app and the content of `package.json`, and gives the problems that `hub` finds. It deploys nothing.
-  - `ask_launchd` takes one question about the Launchd rules, and gives at most 3 short answers from `hub` (`GET /api/answers?q=`). It needs no login.
+  - `ask_launchd` takes one question about the Launchd rules, and gives at most 3 short answers from `hub` (`GET /api/v1/answers?q=`). It needs no login.
 - `golaunchd check` runs the same check on the app folder, with no login and no deploy. It sends what step 1 of `golaunchd deploy` sends. In a folder with no Git repo, it reads the top folder and the `public` folder directly. With a problem, it prints the problem and exits with status 1.
 - `golaunchd logs <app name>` prints the deploy log, with all the lines of the last deploy, also while it builds. Then it prints the app log: the last 100 lines that the app printed. The app log can show a secret that the app prints.
 

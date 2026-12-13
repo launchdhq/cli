@@ -50,7 +50,7 @@ type fakeAPI struct {
 func newFakeAPI(t *testing.T) *fakeAPI {
 	f := &fakeAPI{t: t, taken: map[string]bool{}, statuses: []string{"building", "succeeded"}, callbacks: make(chan *http.Response, 1)}
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /api/cli/token", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("POST /api/v1/cli/token", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Code         string `json:"code"`
 			CodeVerifier string `json:"code_verifier"`
@@ -76,11 +76,11 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 			h(w, r)
 		}
 	}
-	mux.HandleFunc("DELETE /api/cli/token", authed(func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("DELETE /api/v1/cli/token", authed(func(w http.ResponseWriter, r *http.Request) {
 		f.tokenDeleted = true
 		w.WriteHeader(http.StatusNoContent)
 	}))
-	mux.HandleFunc("GET /api/apps/available", authed(func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/v1/apps/available", authed(func(w http.ResponseWriter, r *http.Request) {
 		name := r.URL.Query().Get("name")
 		f.availableAsks = append(f.availableAsks, name)
 		if f.availableRefusal != nil {
@@ -89,10 +89,10 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 		}
 		json.NewEncoder(w).Encode(map[string]any{"host": name + "-tally.apps.golaunchd.eu", "available": !f.taken[name]})
 	}))
-	mux.HandleFunc("GET /api/env-rules", authed(func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/v1/env-rules", authed(func(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string][]string{"reserved": {"DATABASE_URL", "SECRET_KEY_BASE"}, "local_only": {"RAILS_ENV"}})
 	}))
-	mux.HandleFunc("PUT /api/apps/{name}/secrets", authed(func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("PUT /api/v1/apps/{name}/secrets", authed(func(w http.ResponseWriter, r *http.Request) {
 		if f.statuses[0] == "missing" {
 			w.WriteHeader(http.StatusNotFound)
 			return
@@ -107,7 +107,7 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 		}
 		json.NewEncoder(w).Encode(map[string][]string{"set": slices.Sorted(maps.Keys(body.Secrets)), "skipped": {}})
 	}))
-	mux.HandleFunc("GET /api/apps/{name}/status", authed(func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/v1/apps/{name}/status", authed(func(w http.ResponseWriter, r *http.Request) {
 		status := f.statuses[0]
 		if len(f.statuses) > 1 {
 			f.statuses = f.statuses[1:]
@@ -131,7 +131,7 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 			"health":     f.health,
 		})
 	}))
-	mux.HandleFunc("GET /api/apps/{name}/logs", authed(func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/v1/apps/{name}/logs", authed(func(w http.ResponseWriter, r *http.Request) {
 		if r.PathValue("name") != "crm" {
 			w.WriteHeader(http.StatusNotFound)
 			return
@@ -139,7 +139,7 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 		json.NewEncoder(w).Encode(map[string]any{"deploy_status": "failed",
 			"deploy_log": []string{"Building", "ERROR: failed to build"}, "app_log": []string{"Listening on 0.0.0.0:80"}})
 	}))
-	mux.HandleFunc("GET /api/answers", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/v1/answers", func(w http.ResponseWriter, r *http.Request) {
 		f.asked = r.URL.Query().Get("q")
 		if strings.TrimSpace(f.asked) == "" || len(f.asked) > 500 {
 			w.WriteHeader(http.StatusUnprocessableEntity)
@@ -147,7 +147,7 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 		}
 		json.NewEncoder(w).Encode(map[string]string{"answer": "Can the app send email?\nYes, through an outside email service, such as Gmail."})
 	})
-	mux.HandleFunc("POST /api/app-checks", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("POST /api/v1/app-checks", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Paths []string          `json:"paths"`
 			Files map[string]string `json:"files"`
@@ -750,7 +750,7 @@ func TestDeployKeepsTheGenericErrorWhenTheAnswerHasNoErrorText(t *testing.T) {
 
 	err := env.cli.Deploy("crm", true)
 
-	if err == nil || !strings.Contains(err.Error(), "Launchd answered 403 Forbidden to GET /api/apps/available") {
+	if err == nil || !strings.Contains(err.Error(), "Launchd answered 403 Forbidden to GET /api/v1/apps/available") {
 		t.Fatalf("got %v", err)
 	}
 }
