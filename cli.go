@@ -452,10 +452,10 @@ func (c *CLI) gitWithPushToken(launchdToken string, args ...string) (string, err
 		Name  string `json:"name"`
 		Token string `json:"token"`
 	}
-	if _, err := c.request(http.MethodPost, "/api/v1/push_tokens", launchdToken, nil, &push); err != nil {
+	if _, err := c.request(http.MethodPost, "/api/v1/push-tokens", launchdToken, nil, &push); err != nil {
 		return "", err
 	}
-	defer c.request(http.MethodDelete, "/api/v1/push_tokens/"+url.PathEscape(push.Name), launchdToken, nil, nil)
+	defer c.request(http.MethodDelete, "/api/v1/push-tokens/"+url.PathEscape(push.Name), launchdToken, nil, nil)
 	return runGitWith(c.Dir, "", []string{pushTokenVariable + "=" + push.Token}, slices.Concat(pushCredential, args)...)
 }
 

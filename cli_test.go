@@ -83,12 +83,12 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 		f.tokenDeleted = true
 		w.WriteHeader(http.StatusNoContent)
 	}))
-	mux.HandleFunc("POST /api/v1/push_tokens", authed(func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("POST /api/v1/push-tokens", authed(func(w http.ResponseWriter, r *http.Request) {
 		f.pushTokens++
 		w.WriteHeader(http.StatusCreated)
 		json.NewEncoder(w).Encode(map[string]string{"name": fmt.Sprintf("push-%d", f.pushTokens), "token": "pt-secret", "username": "tally"})
 	}))
-	mux.HandleFunc("DELETE /api/v1/push_tokens/{name}", authed(func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("DELETE /api/v1/push-tokens/{name}", authed(func(w http.ResponseWriter, r *http.Request) {
 		f.deletedPushes = append(f.deletedPushes, r.PathValue("name"))
 		w.WriteHeader(http.StatusNoContent)
 	}))
