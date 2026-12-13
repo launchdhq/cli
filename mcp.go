@@ -87,7 +87,7 @@ func registerMCPTools(server *mcp.Server, cli *CLI) {
 			var answer struct {
 				Answer string `json:"answer"`
 			}
-			status, err := cli.request(http.MethodGet, "/api/answers?q="+url.QueryEscape(args.Question), "", nil, &answer)
+			status, err := cli.request(http.MethodGet, "/api/v1/answers?q="+url.QueryEscape(args.Question), "", nil, &answer)
 			if status == http.StatusUnprocessableEntity {
 				err = errors.New("Launchd refused the question. Send one question of 1 to 500 characters.")
 			}

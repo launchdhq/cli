@@ -114,7 +114,7 @@ func (c *CLI) DeployZip(zipName string, replace bool) (string, error) {
 	}
 
 	var rules map[string][]string
-	if _, err := c.request(http.MethodGet, "/api/env-rules", cfg.Token, nil, &rules); err != nil {
+	if _, err := c.request(http.MethodGet, "/api/v1/env-rules", cfg.Token, nil, &rules); err != nil {
 		return "", err
 	}
 
@@ -170,7 +170,7 @@ func (c *CLI) DeployZip(zipName string, replace bool) (string, error) {
 
 	if firstDeploy && len(secrets) > 0 {
 		for start := time.Now(); time.Since(start) < appRecordWait; time.Sleep(c.PollInterval) {
-			if _, err := c.request(http.MethodGet, "/api/apps/"+url.PathEscape(name)+"/status", cfg.Token, nil, nil); !errors.Is(err, errNotFound) {
+			if _, err := c.request(http.MethodGet, "/api/v1/apps/"+url.PathEscape(name)+"/status", cfg.Token, nil, nil); !errors.Is(err, errNotFound) {
 				break
 			}
 		}
@@ -194,7 +194,7 @@ func (c *CLI) Status(name string) (appStatus, error) {
 		return appStatus{}, errLoggedOut
 	}
 	var status appStatus
-	if _, err := c.request(http.MethodGet, "/api/apps/"+url.PathEscape(name)+"/status", cfg.Token, nil, &status); err != nil {
+	if _, err := c.request(http.MethodGet, "/api/v1/apps/"+url.PathEscape(name)+"/status", cfg.Token, nil, &status); err != nil {
 		return status, err
 	}
 	status.Host, _, err = c.checkName(cfg.Token, name)

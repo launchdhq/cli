@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- `golaunchd` calls the `hub` API on `/api/v1/` (`launchdhq/hub` #190). A CLI or Claude desktop extension older than this release gets `404` from `hub`, also at login. Update it.
+- Merge and deploy the `hub` PR for #190 first.
 
 ## [0.7.0] - 2026-12-13
 ### Changed
