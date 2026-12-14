@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-14
+### Changed
+- `golaunchd deploy` and the MCP `deploy` tool ask `hub` for a Forgejo token for each push and delete it after the push.
+- `golaunchd login` stores the `launchd` token in the system keychain. Without a keychain, the token stays in `config.json`.
+### Removed
+- `golaunchd login` no longer stores a Forgejo token in the Git credential store and no longer sets the `store` helper.
+### Security
+- No Forgejo token stays on the builder's computer. Login and logout remove a token that an older version stored.
+- Merge and release right after the `launchdhq/hub` PR `git-access-push-tokens` is live.
+- No test pushed to a real HTTPS Forgejo. A test checks that the push-token credential helper gives the token to Git and that a `store` helper saves nothing.
+
 ## [0.7.1] - 2026-12-13
 ### Changed
 - `golaunchd` calls the `hub` API on `/api/v1/` (`launchdhq/hub` #190). A CLI or Claude desktop extension older than this release gets `404` from `hub`, also at login. Update it.
@@ -159,7 +170,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Release from a labelled PR with pr-to-release
 
-[Unreleased]: https://github.com/launchdhq/cli/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/launchdhq/cli/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/launchdhq/cli/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/launchdhq/cli/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/launchdhq/cli/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/launchdhq/cli/compare/v0.6.0...v0.6.1
