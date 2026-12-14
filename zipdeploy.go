@@ -153,7 +153,7 @@ func (c *CLI) DeployZip(zipName string, replace bool) (string, error) {
 		if _, err := c.git("remote", "add", "launchd", c.remoteURL(cfg.Username, name)); err != nil {
 			return "", err
 		}
-		if _, err := c.git("fetch", "-q", "launchd", "main"); err != nil {
+		if _, err := c.gitWithPushToken(cfg.Token, "fetch", "-q", "launchd", "main"); err != nil {
 			return "", err
 		}
 		if _, err := c.git("reset", "--soft", "FETCH_HEAD"); err != nil {

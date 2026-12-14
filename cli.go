@@ -22,12 +22,19 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/zalando/go-keyring"
 )
 
 const (
-	dotEnvFiles   = ":(glob)**/.env"
-	deployTimeout = 20 * time.Minute
+	dotEnvFiles       = ":(glob)**/.env"
+	deployTimeout     = 20 * time.Minute
+	pushTokenVariable = "LAUNCHD_PUSH_TOKEN"
+	keychainService   = "golaunchd"
 )
+
+// The empty helper first drops every configured helper, so that no store or keychain helper saves the push token.
+var pushCredential = []string{"-c", "credential.helper=", "-c", "credential.helper=!f() { echo \"password=$" + pushTokenVariable + "\"; }; f"}
 
 func aiInstructions(hubURL string) string {
 	return `# Launchd
@@ -87,7 +94,7 @@ type loginAnswer struct {
 
 type config struct {
 	Username string `json:"username"`
-	Token    string `json:"token"`
+	Token    string `json:"token,omitempty"`
 }
 
 type appStatus struct {
@@ -145,14 +152,13 @@ func (c *CLI) Login() error {
 	}
 	var tokens struct {
 		LaunchdToken string `json:"launchd_token"`
-		ForgejoToken string `json:"forgejo_token"`
 		Username     string `json:"username"`
 		Email        string `json:"email"`
 	}
 	if _, err := c.request(http.MethodPost, "/api/v1/cli/token", "", map[string]string{"code": answer.Code, "code_verifier": verifier}, &tokens); err != nil {
 		return err
 	}
-	if err := c.storeGitToken(tokens.Username, tokens.ForgejoToken); err != nil {
+	if err := c.forgetGitToken(tokens.Username); err != nil {
 		return err
 	}
 	if err := c.saveConfig(config{Username: tokens.Username, Token: tokens.LaunchdToken}); err != nil {
@@ -206,9 +212,10 @@ func (c *CLI) Logout() error {
 	if _, err := c.request(http.MethodDelete, "/api/v1/cli/token", cfg.Token, nil, nil); err != nil && !errors.Is(err, errLoggedOut) && !errors.Is(err, errNotFound) {
 		return err
 	}
-	if _, err := gitOutsideRepo(c.credential(cfg.Username, ""), "credential", "reject"); err != nil {
+	if err := c.forgetGitToken(cfg.Username); err != nil {
 		return err
 	}
+	keyring.Delete(keychainService, cfg.Username)
 	if err := os.Remove(c.configPath()); err != nil {
 		return err
 	}
@@ -438,22 +445,22 @@ func (c *CLI) waitForDeploy(token, name string) (appStatus, error) {
 	return appStatus{}, fmt.Errorf("The deploy did not finish in %v. Look at the app page on %s.", deployTimeout, c.Public)
 }
 
-func (c *CLI) storeGitToken(username, token string) error {
-	if _, err := gitOutsideRepo("", "config", "--get-urlmatch", "credential.helper", c.Git); err != nil {
-		if _, err := gitOutsideRepo("", "config", "--global", "credential."+c.Git+".helper", "store"); err != nil {
-			return err
-		}
-	}
-	_, err := gitOutsideRepo(c.credential(username, token), "credential", "approve")
+// forgetGitToken removes the Forgejo token that CLI versions before push tokens stored at login.
+func (c *CLI) forgetGitToken(username string) error {
+	_, err := gitOutsideRepo("url="+c.Git+"\nusername="+username+"\n\n", "credential", "reject")
 	return err
 }
 
-func (c *CLI) credential(username, token string) string {
-	input := "url=" + c.Git + "\nusername=" + username + "\n"
-	if token != "" {
-		input += "password=" + token + "\n"
+func (c *CLI) gitWithPushToken(launchdToken string, args ...string) (string, error) {
+	var push struct {
+		Name  string `json:"name"`
+		Token string `json:"token"`
 	}
-	return input + "\n"
+	if _, err := c.request(http.MethodPost, "/api/v1/push-tokens", launchdToken, nil, &push); err != nil {
+		return "", err
+	}
+	defer c.request(http.MethodDelete, "/api/v1/push-tokens/"+url.PathEscape(push.Name), launchdToken, nil, nil)
+	return runGitWith(c.Dir, "", []string{pushTokenVariable + "=" + push.Token}, slices.Concat(pushCredential, args)...)
 }
 
 func (c *CLI) remoteURL(username, name string) string {
@@ -526,7 +533,7 @@ func (c *CLI) commitAndPush(cfg config, name string, firstDeploy bool) error {
 		fmt.Fprintln(c.Out, warning)
 	}
 	fmt.Fprintf(c.Out, "Sending %s to Launchd.\n", name)
-	if _, err := c.git("push", "-q", "launchd", "HEAD:refs/heads/main"); err != nil {
+	if _, err := c.gitWithPushToken(cfg.Token, "push", "-q", "launchd", "HEAD:refs/heads/main"); err != nil {
 		return fmt.Errorf("Git cannot push the app. If the error is about the login, run golaunchd login.\n%w", err)
 	}
 	return nil
@@ -552,9 +559,13 @@ func gitOutsideRepo(input string, args ...string) (string, error) {
 }
 
 func runGit(dir, input string, args ...string) (string, error) {
+	return runGitWith(dir, input, nil, args...)
+}
+
+func runGitWith(dir, input string, env []string, args ...string) (string, error) {
 	command := exec.Command("git", args...)
 	command.Dir = dir
-	command.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	command.Env = slices.Concat(os.Environ(), []string{"GIT_TERMINAL_PROMPT=0"}, env)
 	command.Stdin = strings.NewReader(input)
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
@@ -570,6 +581,9 @@ func (c *CLI) configPath() string { return filepath.Join(c.ConfigDir, "config.js
 func (c *CLI) saveConfig(cfg config) error {
 	if err := os.MkdirAll(c.ConfigDir, 0o700); err != nil {
 		return err
+	}
+	if keyring.Set(keychainService, cfg.Username, cfg.Token) == nil {
+		cfg.Token = ""
 	}
 	data, err := json.Marshal(cfg)
 	if err != nil {
@@ -587,7 +601,11 @@ func (c *CLI) loadConfig() (config, error) {
 	if err != nil {
 		return cfg, err
 	}
-	return cfg, json.Unmarshal(data, &cfg)
+	if err := json.Unmarshal(data, &cfg); err != nil || cfg.Token != "" {
+		return cfg, err
+	}
+	cfg.Token, err = keyring.Get(keychainService, cfg.Username)
+	return cfg, err
 }
 
 func randomString() string {

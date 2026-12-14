@@ -194,6 +194,28 @@ func TestDeployZipReplacesOnTopOfTheHistory(t *testing.T) {
 	}
 }
 
+func TestDeployZipReplaceFetchesAndPushesWithPushTokens(t *testing.T) {
+	env := newDeployEnv(t, "my-app")
+	env.api.taken["my-app"] = true
+	env.cli.Downloads = t.TempDir()
+	writeZip(t, filepath.Join(env.cli.Downloads, "my-app.zip"), map[string]string{"app.rb": "puts 1\n"})
+	bare := filepath.Join(env.gitRoot, "tally", "my-app.git")
+	seed := t.TempDir()
+	writeFiles(t, seed, map[string]string{"app.rb": "puts 0\n"})
+	run(t, seed, "init", "-q", "-b", "main")
+	run(t, seed, "add", "-A")
+	run(t, seed, "commit", "-q", "-m", "first")
+	run(t, seed, "push", "-q", bare, "main")
+
+	if _, err := env.cli.DeployZip("my-app.zip", true); err != nil {
+		t.Fatalf("%v\n%s", err, env.out)
+	}
+
+	if !slices.Equal(env.api.deletedPushes, []string{"push-1", "push-2"}) {
+		t.Errorf("made %d push tokens, deleted %v", env.api.pushTokens, env.api.deletedPushes)
+	}
+}
+
 func TestDeployZipWarnsAboutADatabaseFileAndStillPushes(t *testing.T) {
 	env := newDeployEnv(t, "my-app")
 	downloads := t.TempDir()
