@@ -8,8 +8,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
-	"path/filepath"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -38,11 +36,7 @@ func runMCPServer(cli *CLI) error {
 }
 
 func newMCPServer(cli *CLI) *mcp.Server {
-	instructions, err := os.ReadFile(filepath.Join(cli.ConfigDir, "ai-instructions.md"))
-	if err != nil {
-		instructions = []byte(textsFallback(cli.Public))
-	}
-	server := mcp.NewServer(&mcp.Implementation{Name: "golaunchd"}, &mcp.ServerOptions{Instructions: string(instructions)})
+	server := mcp.NewServer(&mcp.Implementation{Name: "golaunchd"}, &mcp.ServerOptions{Instructions: cli.downloadTexts()})
 	registerMCPTools(server, cli)
 	return server
 }
@@ -80,7 +74,7 @@ func registerMCPTools(server *mcp.Server, cli *CLI) {
 		&mcp.Tool{
 			Name: "ask_launchd",
 			Description: "Ask Launchd a question about how to build an app for Launchd. Examples: \"Can the app send email?\", " +
-				"\"Where do I keep uploaded files?\". The tool gives at most 3 short answers from the Launchd rules. " +
+				"\"Where do I keep uploaded files?\". The tool gives the sections of the Launchd rules that match the question. " +
 				"Call it when you are not sure what Launchd can do. Call it before you choose how to build a part of the app.",
 		},
 		func(ctx context.Context, req *mcp.CallToolRequest, args askLaunchdArgs) (*mcp.CallToolResult, any, error) {

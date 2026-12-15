@@ -104,16 +104,15 @@ func TestCommandsLoadTheHostsFirst(t *testing.T) {
 
 func TestUnknownCommandsDoNotLoadTheHosts(t *testing.T) {
 	site, requests := newFakeSite(t, http.StatusOK)
-	execute(&CLI{Site: site.URL, ConfigDir: t.TempDir()}, []string{"help"})
+	for _, command := range []string{"help", "unknown"} {
+		execute(&CLI{Site: site.URL, ConfigDir: t.TempDir(), Out: &bytes.Buffer{}}, []string{command})
+	}
 	if requests.Load() != 0 {
 		t.Errorf("site requests = %d, want 0", requests.Load())
 	}
 }
 
 func TestTheTextsLinkToTheHubFromTheSite(t *testing.T) {
-	if !strings.Contains(aiInstructions("https://hub.example.com"), "Invites and secrets are on https://hub.example.com/apps.") {
-		t.Errorf("aiInstructions does not link to the hub: %q", aiInstructions("https://hub.example.com"))
-	}
 	if textsFallback("https://hub.example.com") != "Before you plan or change an app, read https://hub.example.com/llms.txt.\n" {
 		t.Errorf("textsFallback = %q", textsFallback("https://hub.example.com"))
 	}

@@ -52,7 +52,7 @@
     },
     {
       "name": "ask_launchd",
-      "description": "Answers a question about how to build an app for Launchd, with at most 3 short answers from the Launchd rules."
+      "description": "Answers a question about how to build an app for Launchd, with the sections of the Launchd rules that match the question."
     }
   ],
   "compatibility": {
