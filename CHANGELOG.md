@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-15
+### Added
+- `golaunchd info` prints the live rules for AI tools from `hub`. When `hub` does not answer in 5 seconds, it prints a link to the rules.
+### Changed
+- The Claude skill tells Claude to run `golaunchd info`. To update an old skill, run `golaunchd login` one time.
+- `golaunchd mcp` downloads its MCP instructions from `hub` at each start.
+- `golaunchd help` prints to stdout and exits with status 0. The help text says when to use each option of `golaunchd deploy`.
+- The `ask_launchd` description says that the tool gives sections of the rules.
+### Removed
+- `golaunchd login` no longer writes `ai-instructions.md`.
+
 ## [0.8.0] - 2026-12-14
 ### Changed
 - `golaunchd deploy` and the MCP `deploy` tool ask `hub` for a Forgejo token for each push and delete it after the push.
@@ -170,7 +181,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Release from a labelled PR with pr-to-release
 
-[Unreleased]: https://github.com/launchdhq/cli/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/launchdhq/cli/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/launchdhq/cli/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/launchdhq/cli/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/launchdhq/cli/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/launchdhq/cli/compare/v0.6.1...v0.7.0
