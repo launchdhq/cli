@@ -34,28 +34,6 @@ func newMCPEnv(t *testing.T, cli *CLI) (*mcp.ClientSession, func()) {
 	return sess, cleanup
 }
 
-func TestMCPSendsTheTextAsInstructions(t *testing.T) {
-	env := newDeployEnv(t)
-	body := "# Launchd\n\n# Start a new app\n"
-	writeFiles(t, env.cli.ConfigDir, map[string]string{"ai-instructions.md": body})
-	sess, cleanup := newMCPEnv(t, env.cli)
-	defer cleanup()
-
-	if instructions := sess.InitializeResult().Instructions; instructions != body {
-		t.Errorf("instructions: %q", instructions)
-	}
-}
-
-func TestMCPSendsTheLlmsLineWithoutAnInstructionsFile(t *testing.T) {
-	env := newDeployEnv(t)
-	sess, cleanup := newMCPEnv(t, env.cli)
-	defer cleanup()
-
-	if instructions := sess.InitializeResult().Instructions; instructions != textsFallback(env.cli.Public) {
-		t.Errorf("instructions: %q", instructions)
-	}
-}
-
 func TestMCPListsDeployAndStatus(t *testing.T) {
 	env := newDeployEnv(t, "my-app")
 	sess, cleanup := newMCPEnv(t, env.cli)

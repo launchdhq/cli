@@ -36,34 +36,13 @@ const (
 // The empty helper first drops every configured helper, so that no store or keychain helper saves the push token.
 var pushCredential = []string{"-c", "credential.helper=", "-c", "credential.helper=!f() { echo \"password=$" + pushTokenVariable + "\"; }; f"}
 
-func aiInstructions(hubURL string) string {
-	return `# Launchd
-
-Launchd puts a web app live at its own address. Only the people that the builder invites can open it.
-If you can run commands on the builder's computer, use these commands:
-
-- ` + "`golaunchd deploy`" + `: run it in the app folder. It deploys the app and prints its address.
-  - ` + "`--name <app name>`" + ` sets the app name. The default is the folder name. Use it when the name is taken.
-  - ` + "`--database <sqlite, postgresql, json or none>`" + ` writes launchd.toml. Use it when Launchd cannot find which database the app needs.
-  - ` + "`--no-browser`" + ` does not open the app page in the browser.
-- ` + "`golaunchd check`" + `: run it in the app folder while you build the app, and before you deploy. It does not deploy the app. It prints each problem that Launchd found, with the cause and the fix. It reads only the file names and package.json, so it cannot find all problems. It needs no login.
-- ` + "`golaunchd logs <app name>`" + `: prints the deploy log and the app log. The deploy log has all the lines of the last deploy. The app log has the last 100 lines that the app printed. Use the command when a deploy failed or the app does not work. The app log can show a value that the app prints, for example a secret. Do not write such a value in your reply.
-- ` + "`golaunchd login`" + `: run it when a command says that the login ended.
-- ` + "`golaunchd logout`" + `: logs this computer out.
-
-` + "`golaunchd deploy`" + ` sends the values in ` + "`.env`" + ` as secrets, and never pushes the ` + "`.env`" + ` file.
-When the deployment fails, it prints "Deployment failed" and the reason: the last lines of the build log, or why the app does not start.
-Invites and secrets are on ` + hubURL + `/apps.
-Keep SQLite files and uploaded files in the folder in ` + "`$DATA_DIR`" + `. Files in other folders are lost on each deploy.
-If the Dockerfile sets a non-root USER, the Dockerfile must create /data and give it to that user.
-`
-}
-
-const skillFrontMatter = `---
+const skillFile = `---
 name: launchd
 description: Use when the user wants to build, plan, change or install a web app, or put it on Launchd.
 ---
 
+Run ` + "`golaunchd info`" + ` before you plan, change or deploy an app. Follow the text that it prints.
+To see all commands, run ` + "`golaunchd help`" + `.
 `
 
 func textsFallback(hubURL string) string {
@@ -76,6 +55,7 @@ var (
 	errNotFound    = errors.New("not found")
 	notAppNameChar = regexp.MustCompile(`[^a-z0-9]+`)
 	httpClient     = &http.Client{Timeout: 30 * time.Second}
+	textsTimeout   = 5 * time.Second
 )
 
 type CLI struct {
@@ -164,13 +144,8 @@ func (c *CLI) Login() error {
 	if err := c.saveConfig(config{Username: tokens.Username, Token: tokens.LaunchdToken}); err != nil {
 		return err
 	}
-	body := aiInstructions(c.Public) + "\n" + c.downloadTexts()
-	instructions := filepath.Join(c.ConfigDir, "ai-instructions.md")
-	if err := os.WriteFile(instructions, []byte(body), 0o644); err != nil {
-		return err
-	}
 	if answer.Skill == "yes" || skill == "present" {
-		if err := c.writeSkill(body); err != nil {
+		if err := c.writeSkill(); err != nil {
 			return err
 		}
 	}
@@ -178,12 +153,18 @@ func (c *CLI) Login() error {
 	if tokens.Email != "" {
 		who = fmt.Sprintf("%s (username: %s)", tokens.Email, tokens.Username)
 	}
-	fmt.Fprintf(c.Out, "You are logged in as %s.\nTo let an AI tool run golaunchd, give it this file: %s\n", who, instructions)
+	fmt.Fprintf(c.Out, "You are logged in as %s.\nTo let an AI tool use Launchd, tell it to run golaunchd info.\n", who)
 	return nil
 }
 
 func (c *CLI) downloadTexts() string {
-	response, err := httpClient.Get(c.Public + "/ai/build-your-app.txt")
+	ctx, cancel := context.WithTimeout(context.Background(), textsTimeout)
+	defer cancel()
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, c.Public+"/ai/build-your-app.txt", nil)
+	if err != nil {
+		return textsFallback(c.Public)
+	}
+	response, err := httpClient.Do(request)
 	if err != nil {
 		return textsFallback(c.Public)
 	}
@@ -195,12 +176,12 @@ func (c *CLI) downloadTexts() string {
 	return string(texts)
 }
 
-func (c *CLI) writeSkill(body string) error {
+func (c *CLI) writeSkill() error {
 	dir := filepath.Join(c.ClaudeDir, "skills", "launchd")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte(skillFrontMatter+body), 0o644)
+	return os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte(skillFile), 0o644)
 }
 
 func (c *CLI) Logout() error {

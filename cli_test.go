@@ -251,7 +251,7 @@ func newDeployEnv(t *testing.T, bareRepos ...string) *deployEnv {
 		run(t, env.gitRoot, "init", "-q", "--bare", "tally/"+name+".git")
 	}
 	env.cli = &CLI{
-		API: env.api.srv.URL, Git: "file://" + env.gitRoot, Public: "https://launchd.eu", GitEmailDomain: "users.noreply.launchd.eu",
+		API: env.api.srv.URL, Git: "file://" + env.gitRoot, Public: env.api.srv.URL, GitEmailDomain: "users.noreply.launchd.eu",
 		ConfigDir: t.TempDir(), Dir: env.appDir, In: strings.NewReader(""), Out: env.out,
 		PollInterval: time.Millisecond, DeployWait: time.Minute,
 		OpenBrowser: func(address string) error { env.browsers = append(env.browsers, address); return nil },
@@ -332,21 +332,6 @@ func TestLoginIgnoresTheGitRepoOfTheCurrentFolder(t *testing.T) {
 	}
 }
 
-func TestLoginWritesAIInstructions(t *testing.T) {
-	isolateGit(t)
-	api := newFakeAPI(t)
-	cli := &CLI{API: api.srv.URL, Git: "https://git.launchd.eu", ConfigDir: t.TempDir(), Out: &bytes.Buffer{}, OpenBrowser: api.openLogin}
-
-	if err := cli.Login(); err != nil {
-		t.Fatal(err)
-	}
-
-	instructions, err := os.ReadFile(filepath.Join(cli.ConfigDir, "ai-instructions.md"))
-	if err != nil || !strings.Contains(string(instructions), "golaunchd deploy") {
-		t.Errorf("instructions file: %v, %q", err, instructions)
-	}
-}
-
 func newLoginCLI(t *testing.T, api *fakeAPI) (*CLI, string) {
 	claudeDir := t.TempDir()
 	return &CLI{API: api.srv.URL, Git: "https://git.launchd.eu", ConfigDir: t.TempDir(), ClaudeDir: claudeDir, Out: &bytes.Buffer{}, OpenBrowser: api.openLogin}, claudeDir
@@ -383,23 +368,6 @@ func TestLoginSaysTheSkillIsPresent(t *testing.T) {
 	}
 }
 
-func TestLoginUpdatesAnExistingSkill(t *testing.T) {
-	isolateGit(t)
-	api := newFakeAPI(t)
-	api.texts = "# Start a new app\n"
-	cli, claudeDir := newLoginCLI(t, api)
-	cli.Public = api.srv.URL
-	writeFiles(t, claudeDir, map[string]string{"skills/launchd/SKILL.md": "old"})
-
-	if err := cli.Login(); err != nil {
-		t.Fatal(err)
-	}
-
-	if content, _ := os.ReadFile(filepath.Join(claudeDir, "skills", "launchd", "SKILL.md")); string(content) != skillFrontMatter+aiInstructions(api.srv.URL)+"\n"+api.texts {
-		t.Errorf("skill file holds %q", content)
-	}
-}
-
 func TestLoginWritesTheSkillAfterAYes(t *testing.T) {
 	isolateGit(t)
 	api := newFakeAPI(t)
@@ -413,48 +381,6 @@ func TestLoginWritesTheSkillAfterAYes(t *testing.T) {
 	content, err := os.ReadFile(filepath.Join(claudeDir, "skills", "launchd", "SKILL.md"))
 	if err != nil || !strings.HasPrefix(string(content), "---\nname: launchd\n") {
 		t.Errorf("skill file: %v, %q", err, content)
-	}
-}
-
-func TestLoginWritesTheTextsIntoTheSkill(t *testing.T) {
-	isolateGit(t)
-	api := newFakeAPI(t)
-	api.skill = "yes"
-	api.texts = "# Start a new app\n\nAsk the builder what the app does.\n"
-	cli, claudeDir := newLoginCLI(t, api)
-	cli.Public = api.srv.URL
-
-	if err := cli.Login(); err != nil {
-		t.Fatal(err)
-	}
-
-	body := aiInstructions(api.srv.URL) + "\n" + api.texts
-	skill, _ := os.ReadFile(filepath.Join(claudeDir, "skills", "launchd", "SKILL.md"))
-	if want := "---\nname: launchd\ndescription: Use when the user wants to build, plan, change or install a web app, or put it on Launchd.\n---\n\n" + body; string(skill) != want {
-		t.Errorf("skill file holds %q, want %q", skill, want)
-	}
-	if instructions, _ := os.ReadFile(filepath.Join(cli.ConfigDir, "ai-instructions.md")); string(instructions) != body {
-		t.Errorf("instructions file holds %q", instructions)
-	}
-}
-
-func TestLoginWritesTheSkillWhenTheTextsFail(t *testing.T) {
-	isolateGit(t)
-	api := newFakeAPI(t)
-	api.skill = "yes"
-	cli, claudeDir := newLoginCLI(t, api)
-	cli.Public = api.srv.URL
-
-	if err := cli.Login(); err != nil {
-		t.Fatal(err)
-	}
-
-	body := aiInstructions(api.srv.URL) + "\n" + textsFallback(api.srv.URL)
-	if skill, _ := os.ReadFile(filepath.Join(claudeDir, "skills", "launchd", "SKILL.md")); string(skill) != skillFrontMatter+body {
-		t.Errorf("skill file holds %q", skill)
-	}
-	if instructions, _ := os.ReadFile(filepath.Join(cli.ConfigDir, "ai-instructions.md")); string(instructions) != body {
-		t.Errorf("instructions file holds %q", instructions)
 	}
 }
 
@@ -491,7 +417,7 @@ func TestLoginSendsTheBrowserToTheLoggedInPage(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("the callback did not answer")
 	}
-	if want := "To let an AI tool run golaunchd, give it this file: " + filepath.Join(cli.ConfigDir, "ai-instructions.md"); !strings.Contains(out.String(), want) {
+	if want := "To let an AI tool use Launchd, tell it to run golaunchd info."; !strings.Contains(out.String(), want) {
 		t.Errorf("output %q does not contain %q", out, want)
 	}
 }
@@ -517,7 +443,7 @@ func TestLoginUsesTheHyphenLoggedInPath(t *testing.T) {
 
 func TestTextsNameTheGolaunchdCommand(t *testing.T) {
 	oldName := regexp.MustCompile(`(^|[^o])launchd (login|logout|deploy)`)
-	for _, text := range []string{usage, aiInstructions("https://hub.example.com"), errLoggedOut.Error()} {
+	for _, text := range []string{usage, skillFile, errLoggedOut.Error()} {
 		if oldName.MatchString(text) || !strings.Contains(text, "golaunchd ") {
 			t.Errorf("text does not name golaunchd: %q", text)
 		}
@@ -863,7 +789,7 @@ func TestDeployOpensTheDeployedAppAndPrintsTheAppPage(t *testing.T) {
 	if !slices.Equal(env.browsers, []string{"https://crm-tally.apps.golaunchd.eu"}) {
 		t.Errorf("opened %v", env.browsers)
 	}
-	if !strings.Contains(env.out.String(), "Invite people on the app page: https://launchd.eu/apps/crm") {
+	if !strings.Contains(env.out.String(), "Invite people on the app page: "+env.api.srv.URL+"/apps/crm") {
 		t.Errorf("output does not name the app page:\n%s", env.out)
 	}
 }
@@ -913,27 +839,6 @@ func TestDeployWaitsWhileTheAppHasNoDeployment(t *testing.T) {
 
 	if !strings.Contains(env.out.String(), "Your app is deployed at https://crm-tally.apps.golaunchd.eu\n") {
 		t.Errorf("output does not say the app is deployed:\n%s", env.out)
-	}
-}
-
-func TestAIInstructionsNameTheDataFolder(t *testing.T) {
-	for _, line := range []string{
-		"Keep SQLite files and uploaded files in the folder in `$DATA_DIR`. Files in other folders are lost on each deploy.",
-		"If the Dockerfile sets a non-root USER, the Dockerfile must create /data and give it to that user.",
-	} {
-		if !strings.Contains(aiInstructions("https://hub.example.com"), line) {
-			t.Errorf("aiInstructions does not contain %q", line)
-		}
-	}
-}
-
-func TestAIInstructionsRunTheCommandsOnlyOnTheBuildersComputer(t *testing.T) {
-	instructions := aiInstructions("https://hub.example.com")
-	if !strings.Contains(instructions, "If you can run commands on the builder's computer, use these commands:") {
-		t.Errorf("aiInstructions does not limit the commands to the builder's computer: %q", instructions)
-	}
-	if strings.Contains(instructions, "in a terminal") {
-		t.Errorf("aiInstructions sends the reader to a terminal: %q", instructions)
 	}
 }
 
