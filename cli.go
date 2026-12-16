@@ -154,7 +154,10 @@ func (c *CLI) Login() error {
 		}
 	}
 	who := tokens.Username
-	if tokens.Email != "" {
+	switch {
+	case tokens.Username == "":
+		who = tokens.Email
+	case tokens.Email != "":
 		who = fmt.Sprintf("%s (username: %s)", tokens.Email, tokens.Username)
 	}
 	fmt.Fprintf(c.Out, "You are logged in as %s.\nTo let an AI tool use Launchd, tell it to run golaunchd info.\n", who)

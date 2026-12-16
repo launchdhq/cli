@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -89,7 +90,7 @@ func execute(cli *CLI, args []string) error {
 			if err := flags.Parse(args[1:]); err != nil {
 				return err
 			}
-			cli.Database, cli.Org = *database, *org
+			cli.Database, cli.Org = *database, strings.ToLower(*org)
 			return cli.Deploy(*name, *noBrowser)
 		case "check":
 			return cli.Check()
@@ -99,7 +100,7 @@ func execute(cli *CLI, args []string) error {
 			if err := flags.Parse(args[1:]); err != nil || flags.NArg() != 1 {
 				break
 			}
-			cli.Org = *org
+			cli.Org = strings.ToLower(*org)
 			logs, err := cli.Logs(flags.Arg(0))
 			if err != nil {
 				return err

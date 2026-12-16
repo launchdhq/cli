@@ -48,7 +48,7 @@ func TestDeployWithOrgFlagDeploysIntoThatOrganization(t *testing.T) {
 	run(t, env.gitRoot, "init", "-q", "--bare", "acme/crm.git")
 	writeFiles(t, env.appDir, map[string]string{"app.rb": "puts 1"})
 
-	if err := execute(env.cli, []string{"deploy", "--org", "acme", "--no-browser"}); err != nil {
+	if err := execute(env.cli, []string{"deploy", "--org", "Acme", "--no-browser"}); err != nil {
 		t.Fatalf("%v\n%s", err, env.out)
 	}
 

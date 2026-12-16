@@ -49,6 +49,7 @@ type fakeAPI struct {
 	deletedPushes    []string
 	availableOrgs    []string
 	moved            map[string]string
+	noUsername       bool
 	logsOrgs         []string
 	statusQueries    []url.Values
 }
@@ -67,7 +68,10 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		answer := map[string]string{"launchd_token": launchdToken, "username": "tally"}
+		answer := map[string]any{"launchd_token": launchdToken, "username": "tally"}
+		if f.noUsername {
+			answer["username"] = nil
+		}
 		if f.email != "" {
 			answer["email"] = f.email
 		}
@@ -322,6 +326,23 @@ func TestLoginWithoutAnEmailAddressPrintsTheUsername(t *testing.T) {
 	}
 
 	if !strings.Contains(out.String(), "You are logged in as tally.") {
+		t.Errorf("printed %q", out)
+	}
+}
+
+func TestLoginWithNoPersonalOrganizationPrintsOnlyTheEmailAddress(t *testing.T) {
+	isolateGit(t)
+	api := newFakeAPI(t)
+	api.email = "ana@example.com"
+	api.noUsername = true
+	out := &bytes.Buffer{}
+	cli := &CLI{API: api.srv.URL, Git: "https://git.launchd.eu", ConfigDir: t.TempDir(), Out: out, OpenBrowser: api.openLogin}
+
+	if err := cli.Login(); err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(out.String(), "You are logged in as ana@example.com.") {
 		t.Errorf("printed %q", out)
 	}
 }
