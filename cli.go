@@ -281,7 +281,7 @@ func (c *CLI) Deploy(name string, noBrowser bool) error {
 
 	fmt.Fprintf(c.Out, "Your app is deployed at https://%s\n", host)
 	if !noBrowser {
-		fmt.Fprintf(c.Out, "Invite people on the app page: %s/apps/%s\n", c.Public, url.PathEscape(name))
+		fmt.Fprintf(c.Out, "Invite people on the app page: %s/apps/%s/%s\n", c.Public, url.PathEscape(org), url.PathEscape(name))
 		c.OpenBrowser("https://" + host)
 	}
 	return nil

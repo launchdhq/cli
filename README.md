@@ -32,13 +32,13 @@ Add the label `major`, `minor` or `patch` to a PR. Its merge makes the release.
   3. It commits all files that `.gitignore` allows, but never a `.env` file. It stops when an earlier commit holds a `.env` file.
   4. It sends the `.env` values, except the names in `env_rules`, and prints only the names. When `deployer` has no app record before the push, the values arrive after the build started. Run `golaunchd deploy` again to use them.
   5. It asks `hub` for a Forgejo token for this push only (`POST /api/v1/push-tokens`). Git gets the token from an environment variable, and no credential helper saves it. After the push, also after a failed push, the command deletes the token (`DELETE /api/v1/push-tokens/<name>`).
-  6. It pushes to `main`, waits for the newest deployment to finish, and prints the app address or "Deployment failed" with the reason: the last lines of the build log, or why the app does not start. When the app is deployed, it opens the app address, and prints the app page `<hub>/apps/<app name>` for invitations.
+  6. It pushes to `main`, waits for the newest deployment to finish, and prints the app address or "Deployment failed" with the reason: the last lines of the build log, or why the app does not start. When the app is deployed, it opens the app address, and prints the app page `<hub>/apps/<organization>/<app name>` for invitations.
 - `golaunchd info` prints the rules for an AI tool that builds an app for Launchd. It downloads them from `<hub>/ai/build-your-app.txt` each time. When `hub` does not answer in 5 seconds, it prints a line that points to `<hub>/llms.txt`. It needs no login.
 - `golaunchd help` prints the list of commands.
 - `golaunchd check` runs the same check on the app folder, with no login and no deploy. It sends what step 1 of `golaunchd deploy` sends. In a folder with no Git repo, it reads the top folder and the `public` folder directly. With a problem, it prints the problem and exits with status 1.
 - `golaunchd logs <app name>` prints the deploy log, with all the lines of the last deploy, also while it builds. Then it prints the app log: the last 100 lines that the app printed. The app log can show a secret that the app prints.
 
-`golaunchd` has no command to invite people. To invite a person, open `<hub>/apps/<app name>`, type the email address, and click **Invite**. The person gets an email with the app address.
+`golaunchd` has no command to invite people. To invite a person, open `<hub>/apps/<organization>/<app name>`, type the email address, and click **Invite**. The person gets an email with the app address.
 
 ## Development
 

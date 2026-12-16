@@ -790,7 +790,7 @@ func TestDeployOpensTheDeployedAppAndPrintsTheAppPage(t *testing.T) {
 	if !slices.Equal(env.browsers, []string{"https://crm-tally.apps.golaunchd.eu"}) {
 		t.Errorf("opened %v", env.browsers)
 	}
-	if !strings.Contains(env.out.String(), "Invite people on the app page: "+env.api.srv.URL+"/apps/crm") {
+	if !strings.Contains(env.out.String(), "Invite people on the app page: "+env.api.srv.URL+"/apps/tally/crm") {
 		t.Errorf("output does not name the app page:\n%s", env.out)
 	}
 }
