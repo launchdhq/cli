@@ -26,7 +26,9 @@ Add the label `major`, `minor` or `patch` to a PR. Its merge makes the release.
 
 - `golaunchd login` opens the browser on the `auth` host. It stores the `launchd` token in the system keychain (macOS Keychain, Windows Credential Manager, Linux Secret Service) under the service `golaunchd`, and the username in `<user config folder>/launchd/config.json` (mode `600`). When the computer has no keychain, for example a server, the token goes into `config.json`. It stores no Forgejo token. It removes a Forgejo token that an older version stored in the Git credential store. When the user says yes on the login page, or `skills/launchd/SKILL.md` exists in the Claude folder (`$CLAUDE_CONFIG_DIR`, else `~/.claude`), login writes that Claude skill. The skill tells Claude to run `golaunchd info`. It holds no copy of the rules.
 - `golaunchd logout` deletes the `launchd` token on `hub` and on this computer. It also removes an old Forgejo token from the Git credential store.
-- `golaunchd deploy [--name <app name>] [--no-browser]` runs in the app folder:
+- `golaunchd deploy [--name <app name>] [--org <organization>] [--no-browser]` runs in the app folder. The organization is `--org`, else the organization in the `launchd` remote, else the username of the login. The remote is `https://<organization>@<git host>/<organization>/<app name>.git`. Every request to `hub` carries `org`.
+  - A person with no personal organization has no username. Without `--org`, the first deploy stops with "Run golaunchd deploy --org <company>.". A commit then uses the organization name as its Git name.
+  - When `hub` answers `409` with `moved_to` for the app in the remote: with `--org <moved_to>`, the command changes the `launchd` remote and goes on. Without it, the command prints the text of `hub` and stops. With another `--org` on an app that did not move, it stops and says that the folder deploys to the organization in the remote.
   1. It asks `hub` if the app can start (`POST /api/v1/app-checks`). It sends the file names of the top folder, one file name of the `public` folder, and the content of `package.json`. When `hub` finds a problem, the command prints what Launchd found, why the app fails and how to fix it, and it does not push.
   2. On the first deploy, it checks that the app name is free. The default name is the folder name, in lowercase, with `-` for other characters. It adds the Git remote `launchd` and leaves other remotes alone.
   3. It commits all files that `.gitignore` allows, but never a `.env` file. It stops when an earlier commit holds a `.env` file.
@@ -36,7 +38,7 @@ Add the label `major`, `minor` or `patch` to a PR. Its merge makes the release.
 - `golaunchd info` prints the rules for an AI tool that builds an app for Launchd. It downloads them from `<hub>/ai/build-your-app.txt` each time. When `hub` does not answer in 5 seconds, it prints a line that points to `<hub>/llms.txt`. It needs no login.
 - `golaunchd help` prints the list of commands.
 - `golaunchd check` runs the same check on the app folder, with no login and no deploy. It sends what step 1 of `golaunchd deploy` sends. In a folder with no Git repo, it reads the top folder and the `public` folder directly. With a problem, it prints the problem and exits with status 1.
-- `golaunchd logs <app name>` prints the deploy log, with all the lines of the last deploy, also while it builds. Then it prints the app log: the last 100 lines that the app printed. The app log can show a secret that the app prints.
+- `golaunchd logs [--org <organization>] <app name>` prints the deploy log, with all the lines of the last deploy, also while it builds. Then it prints the app log: the last 100 lines that the app printed. The app log can show a secret that the app prints.
 
 `golaunchd` has no command to invite people. To invite a person, open `<hub>/apps/<organization>/<app name>`, type the email address, and click **Invite**. The person gets an email with the app address.
 

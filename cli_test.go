@@ -48,6 +48,8 @@ type fakeAPI struct {
 	pushBodies       []map[string]string
 	deletedPushes    []string
 	availableOrgs    []string
+	moved            map[string]string
+	logsOrgs         []string
 	statusQueries    []url.Values
 }
 
@@ -104,6 +106,11 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 		} else {
 			f.availableOrgs = append(f.availableOrgs, "<none>")
 		}
+		if movedTo := f.moved[r.URL.Query().Get("org")+"/"+name]; movedTo != "" {
+			w.WriteHeader(http.StatusConflict)
+			json.NewEncoder(w).Encode(map[string]string{"error": "The app " + name + " is now in " + movedTo + ". Run golaunchd deploy --org " + movedTo + ".", "moved_to": movedTo})
+			return
+		}
 		if f.availableRefusal != nil {
 			f.availableRefusal(w)
 			return
@@ -153,6 +160,7 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 		})
 	}))
 	mux.HandleFunc("GET /api/v1/apps/{name}/logs", authed(func(w http.ResponseWriter, r *http.Request) {
+		f.logsOrgs = append(f.logsOrgs, r.URL.Query().Get("org"))
 		if r.PathValue("name") != "crm" {
 			w.WriteHeader(http.StatusNotFound)
 			return
@@ -943,5 +951,91 @@ func TestRemoteURLNamesTheOrganizationAsPathAndUser(t *testing.T) {
 
 	if got := cli.remoteURL("tally", "crm"); got != "https://tally@git.example.test/tally/crm.git" {
 		t.Errorf("remote %q", got)
+	}
+}
+
+func TestDeployChoosesTheOrganization(t *testing.T) {
+	cases := []struct {
+		name         string
+		remoteOrg    string
+		username     string
+		flag         string
+		moved        map[string]string
+		wantErr      string
+		wantRemote   string
+		wantAsked    []string
+		wantPushOrg  string
+		wantPageLink string
+	}{
+		{name: "no remote, no flag", username: "tally", wantRemote: "tally", wantAsked: []string{"tally"}, wantPushOrg: "tally", wantPageLink: "/apps/tally/crm"},
+		{name: "no remote, --org acme", username: "tally", flag: "acme", wantRemote: "acme", wantAsked: []string{"acme"}, wantPushOrg: "acme", wantPageLink: "/apps/acme/crm"},
+		{name: "remote ana, no flag", remoteOrg: "ana", username: "tally", wantRemote: "ana", wantAsked: []string{"ana"}, wantPushOrg: "ana", wantPageLink: "/apps/ana/crm"},
+		{
+			name: "remote ana, moved to tally, no flag", remoteOrg: "ana", username: "tally", moved: map[string]string{"ana/crm": "tally"},
+			wantErr: "The app crm is now in tally. Run golaunchd deploy --org tally.", wantRemote: "ana", wantAsked: []string{"ana"},
+		},
+		{
+			name: "remote ana, moved to tally, --org tally", remoteOrg: "ana", username: "ben", flag: "tally", moved: map[string]string{"ana/crm": "tally"},
+			wantRemote: "tally", wantAsked: []string{"ana", "tally"}, wantPushOrg: "tally", wantPageLink: "/apps/tally/crm",
+		},
+		{
+			name: "remote ana, moved to acme, --org tally", remoteOrg: "ana", username: "tally", flag: "tally", moved: map[string]string{"ana/crm": "acme"},
+			wantErr: "The app crm is now in acme. Run golaunchd deploy --org acme.", wantRemote: "ana", wantAsked: []string{"ana"},
+		},
+		{
+			name: "remote ana, not moved, --org tally", remoteOrg: "ana", username: "tally", flag: "tally",
+			wantErr: "This folder deploys to ana. Move the app on its app page.", wantRemote: "ana", wantAsked: []string{"ana"},
+		},
+		{name: "no remote, no personal organization", wantErr: "Run golaunchd deploy --org <company>."},
+		{
+			name: "no remote, no personal organization, --org acme", flag: "acme",
+			wantRemote: "acme", wantAsked: []string{"acme"}, wantPushOrg: "acme", wantPageLink: "/apps/acme/crm",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			env := newDeployEnv(t, "crm")
+			for _, org := range []string{"ana", "acme"} {
+				run(t, env.gitRoot, "init", "-q", "--bare", org+"/crm.git")
+			}
+			if err := env.cli.saveConfig(config{Username: tc.username, Token: launchdToken}); err != nil {
+				t.Fatal(err)
+			}
+			env.cli.Org = tc.flag
+			env.api.moved = tc.moved
+			env.api.taken["crm"] = tc.remoteOrg != ""
+			writeFiles(t, env.appDir, map[string]string{"app.rb": "puts 1"})
+			if tc.remoteOrg != "" {
+				run(t, env.appDir, "init", "-q", "-b", "main")
+				run(t, env.appDir, "remote", "add", "launchd", env.cli.Git+"/"+tc.remoteOrg+"/crm.git")
+			}
+
+			err := env.cli.Deploy("", false)
+
+			if tc.wantErr == "" && err != nil || tc.wantErr != "" && (err == nil || err.Error() != tc.wantErr) {
+				t.Fatalf("error %v, want %q\n%s", err, tc.wantErr, env.out)
+			}
+			remote, _ := runGit(env.appDir, "", "remote", "get-url", "launchd")
+			want := ""
+			if tc.wantRemote != "" {
+				want = env.cli.Git + "/" + tc.wantRemote + "/crm.git"
+			}
+			if remote != want {
+				t.Errorf("launchd remote %q, want %q", remote, want)
+			}
+			if !slices.Equal(env.api.availableOrgs, tc.wantAsked) {
+				t.Errorf("available orgs %v, want %v", env.api.availableOrgs, tc.wantAsked)
+			}
+			var pushOrgs []string
+			for _, body := range env.api.pushBodies {
+				pushOrgs = append(pushOrgs, body["org"])
+			}
+			if !slices.Equal(pushOrgs, slices.DeleteFunc([]string{tc.wantPushOrg}, func(org string) bool { return org == "" })) {
+				t.Errorf("push token orgs %v, want %q", pushOrgs, tc.wantPushOrg)
+			}
+			if link := "Invite people on the app page: " + env.api.srv.URL + tc.wantPageLink; tc.wantPageLink != "" && !strings.Contains(env.out.String(), link) {
+				t.Errorf("output has no %q:\n%s", link, env.out)
+			}
+		})
 	}
 }

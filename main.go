@@ -17,15 +17,18 @@ const siteURL = "https://site.launchd.eu"
 const usage = `Usage:
   golaunchd login                                     Log in to Launchd in the browser.
   golaunchd logout                                    Log this computer out.
-  golaunchd deploy [--name <app name>] [--database <sqlite|postgresql|json|none>] [--no-browser]
+  golaunchd deploy [--name <app name>] [--org <organization>] [--database <sqlite|postgresql|json|none>] [--no-browser]
                                                       Deploy the app in this folder. The default app name is the
-                                                      folder name. Use --name when the name is taken. Use --database
-                                                      when Launchd cannot find which database the app needs.
-                                                      With --no-browser, the browser does not open.
+                                                      folder name. Use --name when the name is taken. Use --org to
+                                                      deploy into an organization. The default is your personal
+                                                      organization, or the organization in the launchd remote.
+                                                      Use --database when Launchd cannot find which database the
+                                                      app needs. With --no-browser, the browser does not open.
   golaunchd check                                     Check if Launchd can build and start the app in this folder.
                                                       It does not deploy the app, and it needs no login.
-  golaunchd logs <app name>                           Show the deploy log and the app log. The app log can show
+  golaunchd logs [--org <organization>] <app name>    Show the deploy log and the app log. The app log can show
                                                       a value that the app prints, for example a secret.
+                                                      The default organization is your personal organization.
   golaunchd info                                      Show the rules for an AI tool that builds an app for Launchd.
   golaunchd help                                      Show this text.
 `
@@ -82,18 +85,22 @@ func execute(cli *CLI, args []string) error {
 			name := flags.String("name", "", "the app name (default: the folder name)")
 			noBrowser := flags.Bool("no-browser", false, "do not open the app page in the browser")
 			database := flags.String("database", "", "the database: sqlite, postgresql, json or none")
+			org := flags.String("org", "", "the organization to deploy into")
 			if err := flags.Parse(args[1:]); err != nil {
 				return err
 			}
-			cli.Database = *database
+			cli.Database, cli.Org = *database, *org
 			return cli.Deploy(*name, *noBrowser)
 		case "check":
 			return cli.Check()
 		case "logs":
-			if len(args) != 2 {
+			flags := flag.NewFlagSet("logs", flag.ContinueOnError)
+			org := flags.String("org", "", "the organization of the app")
+			if err := flags.Parse(args[1:]); err != nil || flags.NArg() != 1 {
 				break
 			}
-			logs, err := cli.Logs(args[1])
+			cli.Org = *org
+			logs, err := cli.Logs(flags.Arg(0))
 			if err != nil {
 				return err
 			}

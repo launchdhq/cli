@@ -62,12 +62,20 @@ var (
 type CLI struct {
 	Site, API, Git, Public, GitEmailDomain string
 	ConfigDir, ClaudeDir, Dir, Database    string
+	Org                                    string
 	In                                     io.Reader
 	Out                                    io.Writer
 	Interactive                            bool
 	OpenBrowser                            func(string) error
 	PollInterval, DeployWait               time.Duration
 }
+
+type hubRefusal struct {
+	Text    string `json:"error"`
+	MovedTo string `json:"moved_to"`
+}
+
+func (r *hubRefusal) Error() string { return r.Text }
 
 type loginAnswer struct {
 	Code, Skill string
@@ -218,10 +226,13 @@ func (c *CLI) Deploy(name string, noBrowser bool) error {
 	}
 
 	var host string
-	org := cfg.Username
+	org := cmp.Or(c.Org, cfg.Username)
 	remote, err := c.git("remote", "get-url", "launchd")
 	firstDeploy := err != nil
 	if firstDeploy {
+		if org == "" {
+			return errors.New("Run golaunchd deploy --org <company>.")
+		}
 		if name == "" {
 			name = filepath.Base(c.Dir)
 		}
@@ -235,8 +246,20 @@ func (c *CLI) Deploy(name string, noBrowser bool) error {
 			fmt.Fprintf(c.Out, "This folder deploys as %s, the name in its launchd remote.\n", remoteName)
 		}
 		name = remoteName
-		if host, _, err = c.checkName(cfg.Token, org, name); err != nil {
+		host, _, err = c.checkName(cfg.Token, org, name)
+		var moved *hubRefusal
+		if errors.As(err, &moved) && moved.MovedTo != "" && moved.MovedTo == c.Org {
+			org = c.Org
+			if _, err = c.git("remote", "set-url", "launchd", c.remoteURL(org, name)); err != nil {
+				return err
+			}
+			host, _, err = c.checkName(cfg.Token, org, name)
+		}
+		if err != nil {
 			return err
+		}
+		if c.Org != "" && c.Org != org {
+			return fmt.Errorf("This folder deploys to %s. Move the app on its app page.", org)
 		}
 	}
 
@@ -488,11 +511,9 @@ func (c *CLI) request(method, path, token string, body, out any) (int, error) {
 	case response.StatusCode == http.StatusNotFound:
 		return response.StatusCode, fmt.Errorf("Launchd answered %s to %s %s: %w", response.Status, method, path, errNotFound)
 	case response.StatusCode >= 300:
-		var refusal struct {
-			Error string `json:"error"`
-		}
-		if json.NewDecoder(response.Body).Decode(&refusal) == nil && refusal.Error != "" {
-			return response.StatusCode, errors.New(refusal.Error)
+		var refusal hubRefusal
+		if json.NewDecoder(response.Body).Decode(&refusal) == nil && refusal.Text != "" {
+			return response.StatusCode, &refusal
 		}
 		return response.StatusCode, fmt.Errorf("Launchd answered %s to %s %s. Try again.", response.Status, method, path)
 	}
