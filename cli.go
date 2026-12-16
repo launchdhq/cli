@@ -59,13 +59,13 @@ var (
 )
 
 type CLI struct {
-	Site, API, Git, Public, GitEmailDomain         string
-	ConfigDir, ClaudeDir, Dir, Downloads, Database string
-	In                                             io.Reader
-	Out                                            io.Writer
-	Interactive                                    bool
-	OpenBrowser                                    func(string) error
-	PollInterval, DeployWait                       time.Duration
+	Site, API, Git, Public, GitEmailDomain string
+	ConfigDir, ClaudeDir, Dir, Database    string
+	In                                     io.Reader
+	Out                                    io.Writer
+	Interactive                            bool
+	OpenBrowser                            func(string) error
+	PollInterval, DeployWait               time.Duration
 }
 
 type loginAnswer struct {
@@ -82,11 +82,6 @@ type appStatus struct {
 		Status  string `json:"status"`
 		LogTail string `json:"log_tail"`
 	} `json:"deployment"`
-	Health struct {
-		Status string `json:"status"`
-		Reason string `json:"reason"`
-	} `json:"health"`
-	Host string `json:"-"`
 }
 
 func (c *CLI) Login() error {
@@ -328,11 +323,7 @@ func appName(name string) string {
 }
 
 func (c *CLI) readSecrets(rules map[string][]string) (map[string]string, error) {
-	return c.readSecretsAt(c.Dir, rules)
-}
-
-func (c *CLI) readSecretsAt(dir string, rules map[string][]string) (map[string]string, error) {
-	data, err := os.ReadFile(filepath.Join(dir, ".env"))
+	data, err := os.ReadFile(filepath.Join(c.Dir, ".env"))
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
 	}

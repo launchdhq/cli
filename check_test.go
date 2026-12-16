@@ -1,13 +1,10 @@
 package main
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"slices"
 	"testing"
-
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 func TestCheckPrintsEachProblemWithItsFix(t *testing.T) {
@@ -70,42 +67,5 @@ func TestCheckFollowsGitignoreInAGitRepo(t *testing.T) {
 	slices.Sort(env.api.checkedPaths)
 	if want := []string{".gitignore", "app.rb"}; !slices.Equal(env.api.checkedPaths, want) {
 		t.Errorf("checked %v, want %v", env.api.checkedPaths, want)
-	}
-}
-
-func TestMCPCheckAppToolGivesTheProblems(t *testing.T) {
-	env := newDeployEnv(t)
-	env.api.problems = []appProblem{noStartCommand}
-	sess, cleanup := newMCPEnv(t, env.cli)
-	defer cleanup()
-
-	result, err := sess.CallTool(context.Background(), &mcp.CallToolParams{Name: "check_app", Arguments: map[string]any{
-		"paths": []string{"index.html", "package.json"}, "files": map[string]string{"package.json": "{}"},
-	}})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	text := result.Content[0].(*mcp.TextContent).Text
-	if result.IsError || text != noStartCommand.Found+" "+noStartCommand.Why+" "+noStartCommand.Fix {
-		t.Errorf("result: %v %q", result.IsError, text)
-	}
-	if !slices.Equal(env.api.checkedPaths, []string{"index.html", "package.json"}) || env.api.checkedFiles["package.json"] != "{}" {
-		t.Errorf("checked %v %v", env.api.checkedPaths, env.api.checkedFiles)
-	}
-}
-
-func TestMCPCheckAppToolSaysSoWhenLaunchdFindsNoProblems(t *testing.T) {
-	env := newDeployEnv(t)
-	sess, cleanup := newMCPEnv(t, env.cli)
-	defer cleanup()
-
-	result, err := sess.CallTool(context.Background(), &mcp.CallToolParams{Name: "check_app", Arguments: map[string]any{"paths": []string{"index.html"}}})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if text := result.Content[0].(*mcp.TextContent).Text; result.IsError || text != "Launchd found no problems." {
-		t.Errorf("result: %v %q", result.IsError, text)
 	}
 }

@@ -2,7 +2,6 @@ package main
 
 import (
 	"slices"
-	"strings"
 	"testing"
 )
 
@@ -44,19 +43,5 @@ func TestDeploySendsTheTopFilesAndPackageJSONToTheCheck(t *testing.T) {
 	}
 	if env.api.checkedFiles["package.json"] != `{"main":"server.js"}` || len(env.api.checkedFiles) != 1 {
 		t.Errorf("checked files %v", env.api.checkedFiles)
-	}
-}
-
-func TestDeployZipStopsBeforeThePushWhenTheCheckFails(t *testing.T) {
-	env := newZipEnv(t, map[string]string{"index.html": "<html>", "package.json": `{"type":"module"}`, "launchd.toml": "database = \"none\"\n"})
-	env.api.problems = []appProblem{noStartCommand}
-
-	_, err := env.cli.DeployZip("my-app.zip", false)
-
-	if err == nil || !strings.Contains(err.Error(), noStartCommand.Fix) {
-		t.Fatalf("got %v", err)
-	}
-	if files := env.pushedFiles(t, "my-app"); len(files) != 0 {
-		t.Errorf("pushed %v", files)
 	}
 }

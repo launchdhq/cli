@@ -27,7 +27,6 @@ const usage = `Usage:
   golaunchd logs <app name>                           Show the deploy log and the app log. The app log can show
                                                       a value that the app prints, for example a secret.
   golaunchd info                                      Show the rules for an AI tool that builds an app for Launchd.
-  golaunchd mcp                                       Run the MCP server for AI tools.
   golaunchd help                                      Show this text.
 `
 
@@ -52,10 +51,9 @@ func main() {
 		claudeDir = filepath.Join(home, ".claude")
 	}
 	stdin, err := os.Stdin.Stat()
-	downloads := filepath.Join(home, "Downloads")
 
 	cli := &CLI{
-		Site: siteURL, ConfigDir: filepath.Join(configDir, "launchd"), ClaudeDir: claudeDir, Dir: dir, Downloads: downloads,
+		Site: siteURL, ConfigDir: filepath.Join(configDir, "launchd"), ClaudeDir: claudeDir, Dir: dir,
 		In: os.Stdin, Out: os.Stdout, Interactive: err == nil && stdin.Mode()&os.ModeCharDevice != 0,
 		OpenBrowser: openBrowser, PollInterval: 3 * time.Second, DeployWait: time.Minute,
 	}
@@ -69,7 +67,7 @@ func main() {
 
 func execute(cli *CLI, args []string) error {
 	if len(args) > 0 {
-		if cli.Site != "" && slices.Contains([]string{"login", "logout", "deploy", "check", "logs", "info", "mcp"}, args[0]) {
+		if cli.Site != "" && slices.Contains([]string{"login", "logout", "deploy", "check", "logs", "info"}, args[0]) {
 			if err := cli.loadHosts(); err != nil {
 				return err
 			}
@@ -104,8 +102,6 @@ func execute(cli *CLI, args []string) error {
 		case "info":
 			fmt.Fprint(cli.Out, cli.downloadTexts())
 			return nil
-		case "mcp":
-			return runMCPServer(cli)
 		case "help":
 			fmt.Fprint(cli.Out, usage)
 			return nil

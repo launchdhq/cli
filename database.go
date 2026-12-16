@@ -156,26 +156,6 @@ func railsProductionKind(text string) string {
 	return ""
 }
 
-var errDatabaseNeeded = errors.New("database needed")
-
-type databaseNeededError struct{}
-
-func (databaseNeededError) Error() string {
-	return `Launchd cannot find which database this app needs. Ask the user which one fits: "sqlite" (A data file (SQLite)), "postgresql" (A database server (PostgreSQL)), "json" (A notes file (JSON)) or "none" (No saved data). Then call deploy again with database set to that value.`
-}
-
-func (databaseNeededError) Is(target error) bool { return target == errDatabaseNeeded }
-
-func (c *CLI) checkZipDatabase() error {
-	if done, err := c.writeDatabaseFlag(); done || err != nil {
-		return err
-	}
-	if kind, _, err := detectDatabase(c.Dir); err != nil || kind != "" {
-		return err
-	}
-	return databaseNeededError{}
-}
-
 func (c *CLI) writeDatabaseFlag() (bool, error) {
 	if c.Database == "" {
 		return false, nil

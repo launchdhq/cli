@@ -104,7 +104,7 @@ func TestCommandsLoadTheHostsFirst(t *testing.T) {
 
 func TestUnknownCommandsDoNotLoadTheHosts(t *testing.T) {
 	site, requests := newFakeSite(t, http.StatusOK)
-	for _, command := range []string{"help", "unknown"} {
+	for _, command := range []string{"help", "mcp", "unknown"} {
 		execute(&CLI{Site: site.URL, ConfigDir: t.TempDir(), Out: &bytes.Buffer{}}, []string{command})
 	}
 	if requests.Load() != 0 {
