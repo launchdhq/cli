@@ -56,6 +56,19 @@ func TestInfoPrintsTheLinkWhenTheHubDoesNotAnswer(t *testing.T) {
 	}
 }
 
+func TestInfoPrintsTheLinkWhenTheHubIsSlow(t *testing.T) {
+	hub := slowHub(t)
+	out := &bytes.Buffer{}
+
+	if err := execute(&CLI{Public: hub, Out: out}, []string{"info"}); err != nil {
+		t.Fatal(err)
+	}
+
+	if out.String() != textsFallback(hub) {
+		t.Errorf("output: %q", out)
+	}
+}
+
 func TestInfoLoadsTheHosts(t *testing.T) {
 	limit := textsTimeout
 	textsTimeout = time.Nanosecond
@@ -115,27 +128,5 @@ func TestLoginWritesNoInstructionsFile(t *testing.T) {
 
 	if _, err := os.Stat(filepath.Join(cli.ConfigDir, "ai-instructions.md")); !os.IsNotExist(err) {
 		t.Errorf("instructions file exists: %v", err)
-	}
-}
-
-func TestMCPSendsTheLiveTextAsInstructions(t *testing.T) {
-	env := newDeployEnv(t)
-	env.api.texts = "# Build your app on Launchd\n"
-	sess, cleanup := newMCPEnv(t, env.cli)
-	defer cleanup()
-
-	if instructions := sess.InitializeResult().Instructions; instructions != env.api.texts {
-		t.Errorf("instructions: %q", instructions)
-	}
-}
-
-func TestMCPSendsTheLinkWhenTheHubIsSlow(t *testing.T) {
-	env := newDeployEnv(t)
-	env.cli.Public = slowHub(t)
-	sess, cleanup := newMCPEnv(t, env.cli)
-	defer cleanup()
-
-	if instructions := sess.InitializeResult().Instructions; instructions != textsFallback(env.cli.Public) {
-		t.Errorf("instructions: %q", instructions)
 	}
 }

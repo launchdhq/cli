@@ -31,7 +31,6 @@ type fakeAPI struct {
 	taken            map[string]bool
 	statuses         []string
 	logTail          string
-	health           map[string]any
 	secrets          map[string]string
 	onSecrets        func()
 	tokenDeleted     bool
@@ -45,7 +44,6 @@ type fakeAPI struct {
 	problems         []appProblem
 	checkedPaths     []string
 	checkedFiles     map[string]string
-	asked            string
 	pushTokens       int
 	deletedPushes    []string
 }
@@ -135,12 +133,11 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return
 		case "no deployment":
-			json.NewEncoder(w).Encode(map[string]any{"deployment": nil, "health": nil})
+			json.NewEncoder(w).Encode(map[string]any{"deployment": nil})
 			return
 		}
 		json.NewEncoder(w).Encode(map[string]any{
 			"deployment": map[string]any{"status": status, "commit": strings.Repeat("a", 40), "log_tail": f.logTail},
-			"health":     f.health,
 		})
 	}))
 	mux.HandleFunc("GET /api/v1/apps/{name}/logs", authed(func(w http.ResponseWriter, r *http.Request) {
@@ -151,14 +148,6 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 		json.NewEncoder(w).Encode(map[string]any{"deploy_status": "failed",
 			"deploy_log": []string{"Building", "ERROR: failed to build"}, "app_log": []string{"Listening on 0.0.0.0:80"}})
 	}))
-	mux.HandleFunc("GET /api/v1/answers", func(w http.ResponseWriter, r *http.Request) {
-		f.asked = r.URL.Query().Get("q")
-		if strings.TrimSpace(f.asked) == "" || len(f.asked) > 500 {
-			w.WriteHeader(http.StatusUnprocessableEntity)
-			return
-		}
-		json.NewEncoder(w).Encode(map[string]string{"answer": "Can the app send email?\nYes, through an outside email service, such as Gmail."})
-	})
 	mux.HandleFunc("POST /api/v1/app-checks", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Paths []string          `json:"paths"`
