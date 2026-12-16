@@ -45,7 +45,10 @@ type fakeAPI struct {
 	checkedPaths     []string
 	checkedFiles     map[string]string
 	pushTokens       int
+	pushBodies       []map[string]string
 	deletedPushes    []string
+	availableOrgs    []string
+	statusQueries    []url.Values
 }
 
 func newFakeAPI(t *testing.T) *fakeAPI {
@@ -83,6 +86,9 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 	}))
 	mux.HandleFunc("POST /api/v1/push-tokens", authed(func(w http.ResponseWriter, r *http.Request) {
 		f.pushTokens++
+		var body map[string]string
+		json.NewDecoder(r.Body).Decode(&body)
+		f.pushBodies = append(f.pushBodies, body)
 		w.WriteHeader(http.StatusCreated)
 		json.NewEncoder(w).Encode(map[string]string{"name": fmt.Sprintf("push-%d", f.pushTokens), "token": "pt-secret", "username": "tally"})
 	}))
@@ -93,6 +99,11 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 	mux.HandleFunc("GET /api/v1/apps/available", authed(func(w http.ResponseWriter, r *http.Request) {
 		name := r.URL.Query().Get("name")
 		f.availableAsks = append(f.availableAsks, name)
+		if r.URL.Query().Has("org") {
+			f.availableOrgs = append(f.availableOrgs, r.URL.Query().Get("org"))
+		} else {
+			f.availableOrgs = append(f.availableOrgs, "<none>")
+		}
 		if f.availableRefusal != nil {
 			f.availableRefusal(w)
 			return
@@ -118,6 +129,7 @@ func newFakeAPI(t *testing.T) *fakeAPI {
 		json.NewEncoder(w).Encode(map[string][]string{"set": slices.Sorted(maps.Keys(body.Secrets)), "skipped": {}})
 	}))
 	mux.HandleFunc("GET /api/v1/apps/{name}/status", authed(func(w http.ResponseWriter, r *http.Request) {
+		f.statusQueries = append(f.statusQueries, r.URL.Query())
 		status := f.statuses[0]
 		if len(f.statuses) > 1 {
 			f.statuses = f.statuses[1:]
@@ -882,5 +894,54 @@ func TestDeployWithNoBrowserOpensNothing(t *testing.T) {
 
 	if len(env.browsers) != 0 {
 		t.Errorf("opened %v", env.browsers)
+	}
+}
+
+func TestDeployAsksForAPushTokenForTheApp(t *testing.T) {
+	env := newDeployEnv(t, "crm")
+	writeFiles(t, env.appDir, map[string]string{"app.rb": "puts 1"})
+
+	if err := env.cli.Deploy("", true); err != nil {
+		t.Fatalf("%v\n%s", err, env.out)
+	}
+
+	if want := []map[string]string{{"org": "tally", "app": "crm"}}; !slices.EqualFunc(env.api.pushBodies, want, maps.Equal) {
+		t.Errorf("push token bodies %v", env.api.pushBodies)
+	}
+	if !slices.Equal(env.api.availableOrgs, []string{"tally"}) {
+		t.Errorf("available orgs %v", env.api.availableOrgs)
+	}
+}
+
+func TestDeployUsesTheOrganizationOfTheLaunchdRemote(t *testing.T) {
+	env := newDeployEnv(t)
+	run(t, env.gitRoot, "init", "-q", "--bare", "ana/crm.git")
+	writeFiles(t, env.appDir, map[string]string{"app.rb": "puts 1"})
+	run(t, env.appDir, "init", "-q", "-b", "main")
+	run(t, env.appDir, "remote", "add", "launchd", env.cli.Git+"/ana/crm.git")
+	env.api.taken["crm"] = true
+
+	if err := env.cli.Deploy("", true); err != nil {
+		t.Fatalf("%v\n%s", err, env.out)
+	}
+
+	if want := []map[string]string{{"org": "ana", "app": "crm"}}; !slices.EqualFunc(env.api.pushBodies, want, maps.Equal) {
+		t.Errorf("push token bodies %v", env.api.pushBodies)
+	}
+	if !slices.Equal(env.api.availableOrgs, []string{"ana"}) {
+		t.Errorf("available orgs %v", env.api.availableOrgs)
+	}
+	for _, query := range env.api.statusQueries {
+		if query.Get("org") != "ana" {
+			t.Errorf("status query %v", query)
+		}
+	}
+}
+
+func TestRemoteURLNamesTheOrganizationAsPathAndUser(t *testing.T) {
+	cli := &CLI{Git: "https://git.example.test"}
+
+	if got := cli.remoteURL("tally", "crm"); got != "https://tally@git.example.test/tally/crm.git" {
+		t.Errorf("remote %q", got)
 	}
 }

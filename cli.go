@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -217,22 +218,24 @@ func (c *CLI) Deploy(name string, noBrowser bool) error {
 	}
 
 	var host string
+	org := cfg.Username
 	remote, err := c.git("remote", "get-url", "launchd")
 	firstDeploy := err != nil
 	if firstDeploy {
 		if name == "" {
 			name = filepath.Base(c.Dir)
 		}
-		if name, host, err = c.pickName(cfg.Token, name); err != nil {
+		if name, host, err = c.pickName(cfg.Token, org, name); err != nil {
 			return err
 		}
 	} else {
-		remoteName := strings.TrimSuffix(path.Base(remote), ".git")
+		var remoteName string
+		org, remoteName = remoteParts(remote)
 		if name != "" && appName(name) != remoteName {
 			fmt.Fprintf(c.Out, "This folder deploys as %s, the name in its launchd remote.\n", remoteName)
 		}
 		name = remoteName
-		if host, _, err = c.checkName(cfg.Token, name); err != nil {
+		if host, _, err = c.checkName(cfg.Token, org, name); err != nil {
 			return err
 		}
 	}
@@ -249,24 +252,24 @@ func (c *CLI) Deploy(name string, noBrowser bool) error {
 	// A first push that failed after the remote was added also leaves no app record.
 	secretsAfterBuild := firstDeploy
 	if !firstDeploy {
-		err := c.sendSecrets(cfg.Token, name, secrets)
+		err := c.sendSecrets(cfg.Token, org, name, secrets)
 		secretsAfterBuild = errors.Is(err, errNotFound)
 		if err != nil && !secretsAfterBuild {
 			return err
 		}
 	}
 
-	if err := c.commitAndPush(cfg, name, firstDeploy); err != nil {
+	if err := c.commitAndPush(cfg, org, name, firstDeploy); err != nil {
 		return err
 	}
 
 	fmt.Fprintln(c.Out, "Building. This can take some minutes.")
-	status, err := c.waitForDeploy(cfg.Token, name)
+	status, err := c.waitForDeploy(cfg.Token, org, name)
 	if err != nil {
 		return err
 	}
 	if secretsAfterBuild && len(secrets) > 0 {
-		if err := c.sendSecrets(cfg.Token, name, secrets); err != nil {
+		if err := c.sendSecrets(cfg.Token, org, name, secrets); err != nil {
 			return err
 		}
 		fmt.Fprintln(c.Out, "The first build started before Launchd had the secrets. Run golaunchd deploy again to use them.")
@@ -284,13 +287,26 @@ func (c *CLI) Deploy(name string, noBrowser bool) error {
 	return nil
 }
 
-func (c *CLI) pickName(token, name string) (string, string, error) {
+func remoteParts(remote string) (org, name string) {
+	address := strings.TrimSuffix(remote, ".git")
+	org = path.Base(path.Dir(address))
+	if colon := strings.LastIndex(org, ":"); colon >= 0 {
+		org = org[colon+1:]
+	}
+	return org, path.Base(address)
+}
+
+func appPath(org, name, rest string) string {
+	return "/api/v1/apps/" + url.PathEscape(name) + rest + "?" + url.Values{"org": {org}}.Encode()
+}
+
+func (c *CLI) pickName(token, org, name string) (string, string, error) {
 	answers := bufio.NewReader(c.In)
 	for {
 		name = appName(name)
 		problem := "The app name must have a letter or a digit."
 		if name != "" {
-			host, available, err := c.checkName(token, name)
+			host, available, err := c.checkName(token, org, name)
 			if err != nil || available {
 				return name, host, err
 			}
@@ -308,12 +324,12 @@ func (c *CLI) pickName(token, name string) (string, string, error) {
 	}
 }
 
-func (c *CLI) checkName(token, name string) (string, bool, error) {
+func (c *CLI) checkName(token, org, name string) (string, bool, error) {
 	var answer struct {
 		Host      string `json:"host"`
 		Available bool   `json:"available"`
 	}
-	_, err := c.request(http.MethodGet, "/api/v1/apps/available?name="+url.QueryEscape(name), token, nil, &answer)
+	_, err := c.request(http.MethodGet, "/api/v1/apps/available?"+url.Values{"name": {name}, "org": {org}}.Encode(), token, nil, &answer)
 	return answer.Host, answer.Available, err
 }
 
@@ -359,14 +375,14 @@ func (c *CLI) readSecrets(rules map[string][]string) (map[string]string, error) 
 	return secrets, nil
 }
 
-func (c *CLI) sendSecrets(token, name string, secrets map[string]string) error {
+func (c *CLI) sendSecrets(token, org, name string, secrets map[string]string) error {
 	if len(secrets) == 0 {
 		return nil
 	}
 	var answer struct {
 		Set []string `json:"set"`
 	}
-	if _, err := c.request(http.MethodPut, "/api/v1/apps/"+url.PathEscape(name)+"/secrets", token, map[string]any{"secrets": secrets}, &answer); err != nil {
+	if _, err := c.request(http.MethodPut, appPath(org, name, "/secrets"), token, map[string]any{"secrets": secrets}, &answer); err != nil {
 		return err
 	}
 	fmt.Fprintf(c.Out, "Secrets sent from .env: %s\n", strings.Join(answer.Set, ", "))
@@ -396,12 +412,12 @@ func (c *CLI) commit(username string) error {
 	return err
 }
 
-func (c *CLI) waitForDeploy(token, name string) (appStatus, error) {
+func (c *CLI) waitForDeploy(token, org, name string) (appStatus, error) {
 	start := time.Now()
 	sawBuilding := false
 	for time.Since(start) < deployTimeout {
 		var status appStatus
-		code, err := c.request(http.MethodGet, "/api/v1/apps/"+url.PathEscape(name)+"/status", token, nil, &status)
+		code, err := c.request(http.MethodGet, appPath(org, name, "/status"), token, nil, &status)
 		switch {
 		case errors.Is(err, errNotFound), code == http.StatusBadGateway, code == http.StatusServiceUnavailable:
 		case err != nil:
@@ -423,24 +439,24 @@ func (c *CLI) forgetGitToken(username string) error {
 	return err
 }
 
-func (c *CLI) gitWithPushToken(launchdToken string, args ...string) (string, error) {
+func (c *CLI) gitWithPushToken(launchdToken, org, name string, args ...string) (string, error) {
 	var push struct {
 		Name  string `json:"name"`
 		Token string `json:"token"`
 	}
-	if _, err := c.request(http.MethodPost, "/api/v1/push-tokens", launchdToken, nil, &push); err != nil {
+	if _, err := c.request(http.MethodPost, "/api/v1/push-tokens", launchdToken, map[string]string{"org": org, "app": name}, &push); err != nil {
 		return "", err
 	}
 	defer c.request(http.MethodDelete, "/api/v1/push-tokens/"+url.PathEscape(push.Name), launchdToken, nil, nil)
 	return runGitWith(c.Dir, "", []string{pushTokenVariable + "=" + push.Token}, slices.Concat(pushCredential, args)...)
 }
 
-func (c *CLI) remoteURL(username, name string) string {
+func (c *CLI) remoteURL(org, name string) string {
 	remote, _ := url.Parse(c.Git)
 	if remote.Scheme == "https" {
-		remote.User = url.User(username)
+		remote.User = url.User(org)
 	}
-	return remote.JoinPath(username, name+".git").String()
+	return remote.JoinPath(org, name+".git").String()
 }
 
 func (c *CLI) request(method, path, token string, body, out any) (int, error) {
@@ -488,12 +504,12 @@ func (c *CLI) request(method, path, token string, body, out any) (int, error) {
 	return response.StatusCode, nil
 }
 
-func (c *CLI) commitAndPush(cfg config, name string, firstDeploy bool) error {
-	if err := c.commit(cfg.Username); err != nil {
+func (c *CLI) commitAndPush(cfg config, org, name string, firstDeploy bool) error {
+	if err := c.commit(cmp.Or(cfg.Username, org)); err != nil {
 		return err
 	}
 	if firstDeploy {
-		if _, err := c.git("remote", "add", "launchd", c.remoteURL(cfg.Username, name)); err != nil {
+		if _, err := c.git("remote", "add", "launchd", c.remoteURL(org, name)); err != nil {
 			return err
 		}
 	}
@@ -505,7 +521,7 @@ func (c *CLI) commitAndPush(cfg config, name string, firstDeploy bool) error {
 		fmt.Fprintln(c.Out, warning)
 	}
 	fmt.Fprintf(c.Out, "Sending %s to Launchd.\n", name)
-	if _, err := c.gitWithPushToken(cfg.Token, "push", "-q", "launchd", "HEAD:refs/heads/main"); err != nil {
+	if _, err := c.gitWithPushToken(cfg.Token, org, name, "push", "-q", "launchd", "HEAD:refs/heads/main"); err != nil {
 		return fmt.Errorf("Git cannot push the app. If the error is about the login, run golaunchd login.\n%w", err)
 	}
 	return nil
