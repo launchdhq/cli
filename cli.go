@@ -234,7 +234,7 @@ func (c *CLI) Deploy(name string, noBrowser bool) error {
 	firstDeploy := err != nil
 	if firstDeploy {
 		if org == "" {
-			return errors.New("Run golaunchd deploy --org <company>.")
+			return errors.New("Run golaunchd deploy --org <organization>.")
 		}
 		if name == "" {
 			name = filepath.Base(c.Dir)

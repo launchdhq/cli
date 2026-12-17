@@ -1007,7 +1007,7 @@ func TestDeployChoosesTheOrganization(t *testing.T) {
 			name: "remote ana, not moved, --org tally", remoteOrg: "ana", username: "tally", flag: "tally",
 			wantErr: "This folder deploys to ana. Move the app on its app page.", wantRemote: "ana", wantAsked: []string{"ana"},
 		},
-		{name: "no remote, no personal organization", wantErr: "Run golaunchd deploy --org <company>."},
+		{name: "no remote, no personal organization", wantErr: "Run golaunchd deploy --org <organization>."},
 		{
 			name: "no remote, no personal organization, --org acme", flag: "acme",
 			wantRemote: "acme", wantAsked: []string{"acme"}, wantPushOrg: "acme", wantPageLink: "/apps/acme/crm",
