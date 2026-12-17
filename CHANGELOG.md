@@ -6,8 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.11.1] - 2026-12-17
 ### Changed
 - The message for a person with no personal organization says `--org <organization>` in place of `--org <company>`.
+- Say organization in place of company
 
 ## [0.11.0] - 2026-12-17
 ### Added
@@ -198,7 +201,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Release from a labelled PR with pr-to-release
 
-[Unreleased]: https://github.com/launchdhq/cli/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/launchdhq/cli/compare/v0.11.1...HEAD
+[0.11.1]: https://github.com/launchdhq/cli/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/launchdhq/cli/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/launchdhq/cli/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/launchdhq/cli/compare/v0.8.0...v0.9.0
