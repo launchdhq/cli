@@ -1,10 +1,10 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"strings"
 )
 
@@ -20,7 +20,7 @@ func (c *CLI) Logs(name string) (appLogs, error) {
 		return appLogs{}, errLoggedOut
 	}
 	var logs appLogs
-	_, err = c.request(http.MethodGet, "/api/v1/apps/"+url.PathEscape(name)+"/logs", cfg.Token, nil, &logs)
+	_, err = c.request(http.MethodGet, appPath(cmp.Or(c.Org, cfg.Username), name, "/logs"), cfg.Token, nil, &logs)
 	if errors.Is(err, errNotFound) {
 		return logs, fmt.Errorf("You have no app with the name %s.", name)
 	}
