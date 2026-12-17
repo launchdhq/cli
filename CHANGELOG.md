@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-17
+### Added
+- `golaunchd deploy --org <organization>` deploys an app into a company.
+- `golaunchd logs --org <organization> <app name>` shows the logs of an app of a company.
+- After an app moved to a company, `golaunchd deploy --org <organization>` in the old folder deploys to the new place.
+- A person with no personal organization can deploy with `--org`.
+### Changed
+- Each push uses a Git token that opens only the repo of that app.
+- The link to the app page has the organization in it: `/apps/<organization>/<app name>`.
+
 ## [0.10.0] - 2026-12-16
 ### Removed
 - The Claude desktop extension (`launchd-darwin.mcpb` and `launchd-windows.mcpb`). Use the Launchd connector: https://golaunchd.tech/build-your-app-with-ai.
@@ -186,7 +196,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Release from a labelled PR with pr-to-release
 
-[Unreleased]: https://github.com/launchdhq/cli/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/launchdhq/cli/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/launchdhq/cli/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/launchdhq/cli/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/launchdhq/cli/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/launchdhq/cli/compare/v0.7.1...v0.8.0
